@@ -2,6 +2,7 @@
 # TastaturTrainer – auf Unraid ausführen, aus dem Ordner, in dem dieses Skript und my-tastaturtrainer.xml liegen:
 #   bash /mnt/user/<freigabe>/tastaturtrainer/install.sh
 # Kopiert das Template zu den Benutzer-Templates von Unraid, legt den Datenordner an und legt das Symbol ab.
+# Ein vorhandenes Template (mit deinen Einstellungen) bleibt; bash install.sh --ersetzen überschreibt es.
 # Anderer Datenordner: TT_DATA=/mnt/user/appdata/xyz bash install.sh (dann auch im Template ändern).
 set -euo pipefail
 
@@ -15,12 +16,23 @@ if [ ! -f "$SRC/my-tastaturtrainer.xml" ]; then
 fi
 
 mkdir -p "$TEMPLATES"
-if [ -f "$TEMPLATES/my-tastaturtrainer.xml" ] && ! cmp -s "$SRC/my-tastaturtrainer.xml" "$TEMPLATES/my-tastaturtrainer.xml"; then
-  cp "$TEMPLATES/my-tastaturtrainer.xml" "$TEMPLATES/my-tastaturtrainer.xml.bak"
-  echo "Altes Template gesichert: $TEMPLATES/my-tastaturtrainer.xml.bak"
+T="$TEMPLATES/my-tastaturtrainer.xml"
+# In dieser Datei speichert Unraid auch die eigenen Einstellungen des Containers (Port, Pfade, Variablen).
+# Darum wird eine vorhandene Fassung nur mit --ersetzen überschrieben.
+if [ ! -f "$T" ]; then
+  cp "$SRC/my-tastaturtrainer.xml" "$T"
+  echo "Template kopiert: $T"
+elif cmp -s "$SRC/my-tastaturtrainer.xml" "$T"; then
+  echo "Template unverändert: $T"
+elif [ "${1:-}" = "--ersetzen" ]; then
+  cp "$T" "$T.bak"
+  cp "$SRC/my-tastaturtrainer.xml" "$T"
+  echo "Template ersetzt: $T (eigene Einstellungen von vorher in $T.bak)"
+else
+  cp "$SRC/my-tastaturtrainer.xml" "$T.neu"
+  echo "Template schon vorhanden, deine Einstellungen bleiben: $T"
+  echo "  Die neue Fassung liegt daneben als $T.neu. Übernehmen (setzt Port, Pfade usw. zurück): bash $0 --ersetzen"
 fi
-cp "$SRC/my-tastaturtrainer.xml" "$TEMPLATES/my-tastaturtrainer.xml"
-echo "Template kopiert: $TEMPLATES/my-tastaturtrainer.xml"
 
 if [ ! -d "$DATA" ]; then
   mkdir -p "$DATA" && chown 99:100 "$DATA"

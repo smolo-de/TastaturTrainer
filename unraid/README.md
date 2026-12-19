@@ -29,7 +29,11 @@ Danach `http://<server>:8080` öffnen. Ohne Docker geht es auch direkt aus dem R
 2. Diesen Ordner auf den Server kopieren (z. B. in eine Freigabe) und dort ausführen:
    `bash /mnt/user/<freigabe>/tastaturtrainer/install.sh`.
    Das Skript kopiert das Template zu den Benutzer-Templates, legt `/mnt/user/appdata/tastaturtrainer` an (Besitzer 99:100) und legt das Symbol ab.
+   Gibt es das Template schon (etwa weil der Container schon läuft), bleibt es mit deinen Einstellungen erhalten.
+   Die neue Fassung liegt dann als `my-tastaturtrainer.xml.neu` daneben. `install.sh --ersetzen` übernimmt sie und setzt Port, Pfade usw. auf die Vorgaben zurück.
 3. *Docker → Add Container → Template „tastaturtrainer“ → Apply*. Standard-Port ist 8091.
+   Das Symbol lädt Unraid von GitHub (`icons/icon-192.png`), unabhängig vom gewählten Port.
+   Fehlt es trotzdem, `install.sh` noch einmal ausführen und die Docker-Seite neu laden.
 
 ## Daten
 
