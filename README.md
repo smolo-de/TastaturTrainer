@@ -1,5 +1,8 @@
 # ⌨️ TastaturTrainer – das 10-Finger-Abenteuer
 
+[![Tests](https://github.com/smolo-de/TastaturTrainer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/smolo-de/TastaturTrainer/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/smolo-de/TastaturTrainer/total?label=Downloads)](https://github.com/smolo-de/TastaturTrainer/releases)
+
 ## ▶ [Jetzt im Browser starten: smolo-de.github.io/TastaturTrainer](https://smolo-de.github.io/TastaturTrainer/)
 
 | Weg | So startest du | Wo liegen die Ergebnisse? |
