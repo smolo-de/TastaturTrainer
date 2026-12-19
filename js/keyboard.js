@@ -1,7 +1,9 @@
 'use strict';
 /* TastaturTrainer – Bildschirmtastatur und Hände */
 (function (BT) {
-  const LETTER = /^[a-zäöü]$/;
+  /* Buchstabe mit genau einem Großbuchstaben (ß hat keinen) */
+  BT.isLetter = (c) => typeof c === 'string' && /^\p{Ll}$/u.test(c) && c.toUpperCase().length === 1;
+  const LETTER = { test: BT.isLetter };
   const esc = BT.esc;
 
   BT.keyLabel = (ch) => (ch === ' ' ? BT.t('key.space') : (LETTER.test(ch) ? ch.toUpperCase() : ch));
@@ -17,8 +19,9 @@
     if (k.base === 'f' || k.base === 'j') cls.push('bump');
     let inner;
     if (k.special) inner = `<span class="k-main k-mod">${k.label}</span>`;
-    else if (LETTER.test(k.base)) inner = `<span class="k-main">${k.base.toUpperCase()}</span>`;
-    else inner = `<span class="k-top">${esc(k.shift)}</span><span class="k-main">${esc(k.base)}</span>`;
+    else if (LETTER.test(k.base) && k.shift === k.base.toUpperCase()) inner = `<span class="k-main">${k.base.toUpperCase()}</span>`;
+    else inner = `<span class="k-top">${esc(k.shift)}</span><span class="k-main">${esc(LETTER.test(k.base) ? k.base.toUpperCase() : k.base)}</span>`;
+    if (k.alt) inner += `<span class="k-alt">${esc(k.alt)}</span>`;
     return `<div class="${cls.join(' ')}" data-id="${k.id}" style="--w:${k.w || 1}">${inner}</div>`;
   }
 
@@ -42,11 +45,16 @@
           targets.forEach((el) => el.classList.remove('target'));
           targets = [];
           if (ch == null) return;
-          const m = BT.CHAR_MAP[ch];
-          if (!m) return;
-          const ids = [m.key.id];
-          if (m.shift) ids.push(BT.shiftFor(m.key).id);
-          ids.forEach((id) => api.els(id).forEach((el) => { el.classList.add('target'); targets.push(el); }));
+          const steps = BT.stepsFor(ch);
+          if (steps.length) api.highlightStep(steps[0]);
+        },
+
+        /* Einen Tastendruck hervorheben: Taste, ggf. Umschalt und AltGr */
+        highlightStep(st) {
+          targets.forEach((el) => el.classList.remove('target'));
+          targets = [];
+          if (!st) return;
+          BT.stepKeyIds(st).forEach((id) => api.els(id).forEach((el) => { el.classList.add('target'); targets.push(el); }));
         },
 
         /* Kurzes Aufleuchten der gedrückten Taste */
@@ -85,7 +93,11 @@
               }
               return 'dim';
             }
-            const chars = [k.base, k.shift];
+            /* Zeichen dieser Taste – auch solche, die erst mit einer Tottaste entstehen (Ä = ¨ + A) */
+            const chars = BT.keyChars(k);
+            const viaDead = (set) => [...set].some((c) => { const m = BT.CHAR_MAP[c]; return m && m.dead && (m.key === k || m.dead.key === k); });
+            if (viaDead(L.keys)) return 'new';
+            if (!chars.some((c) => L.keys.includes(c)) && viaDead(now.set)) return '';
             if (chars.some((c) => L.keys.includes(c))) return 'new';
             if (chars.some((c) => now.set.has(c))) return '';
             return 'dim';

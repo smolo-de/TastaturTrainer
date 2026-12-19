@@ -1,10 +1,12 @@
 'use strict';
 /* TastaturTrainer – Übungstexte erzeugen (nur mit Tasten, die schon gelernt wurden) */
 (function (BT) {
-  const VOW = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü']);
-  const LETTER = /^[a-zäöüß]$/;
+  /* Sprachunabhängig: Kleinbuchstaben aller Alphabete (é, ñ, å …); Vokal = Grundbuchstabe a e i o u (auch ä, é, û) */
+  const LETTER = /^\p{Ll}$/u;
+  const ANYLETTER = /^\p{L}$/u;
+  const VOW = { has: (c) => 'aeiou'.includes(c.normalize('NFD')[0]) };
   const PUNCT = new Set([',', '.', '-', ';', "'", '/']);
-  const WORDCHARS = /^[a-zäöüß]+$/;
+  const WORDCHARS = /^\p{Ll}+$/u;
   const rnd = (n) => Math.floor(Math.random() * n);
   const pick = (a) => a[rnd(a.length)];
   const randInt = (a, b) => a + rnd(b - a + 1);
@@ -59,11 +61,17 @@
 
     letters(set) { return [...set].filter((c) => LETTER.test(c)); },
 
+    /* Letzte Lektion der ersten Welt (Grundreihe) */
+    homeIdx() { return Math.max(0, BT.LESSONS.filter((L) => L.world === BT.LESSONS[0].world).length - 1); },
+
     canType(str, al) {
       for (const c of str) {
         if (al.set.has(c)) continue;
+        /* Großbuchstabe = Umschalt + gelernter Buchstabe. Braucht er eine Tottaste (Ä auf der Schweizer Tastatur),
+         * gilt das nicht: Dann muss ihn eine Lektion ausdrücklich einführen. */
         const lc = c.toLowerCase();
-        if (lc !== c && al.shift && al.set.has(lc)) continue;
+        const m = BT.CHAR_MAP[c];
+        if (lc !== c && al.shift && al.set.has(lc) && !(m && m.dead)) continue;
         return false;
       }
       return true;
@@ -146,10 +154,12 @@
     mix(al, newKeys, target) {
       const letters = G.letters(al.set);
       const nl = newKeys.filter((k) => LETTER.test(k));
+      const caps = newKeys.filter((k) => ANYLETTER.test(k) && !LETTER.test(k));
       const punct = newKeys.filter((k) => PUNCT.has(k));
       const focus = nl.length ? nl : letters;
       return fill(target, () => {
         let s = G.syllable(letters, focus, randInt(3, 5));
+        if (caps.length && Math.random() < 0.7) s = pick(caps) + s.slice(1);
         if (punct.length && Math.random() < 0.45) {
           const pc = pick(punct);
           s = pc === '-' ? s + '-' + G.syllable(letters, focus, randInt(2, 4)) : s + pc;
@@ -163,8 +173,8 @@
       const all = G.wordsFor(al);
       const punct = newKeys.filter((k) => PUNCT.has(k) && k !== "'");
       if (all.length < 6) return { label: BT.t('round.syllables'), text: G.mix(al, newKeys, target) };
-      const focus = newKeys.filter((k) => LETTER.test(k) || k === "'");
-      const pri = focus.length ? all.filter((w) => focus.some((k) => w.toLowerCase().includes(k))) : all;
+      const focus = newKeys.filter((k) => ANYLETTER.test(k) || k === "'");
+      const pri = focus.length ? all.filter((w) => focus.some((k) => w.includes(k) || (LETTER.test(k) && w.toLowerCase().includes(k)))) : all;
       const text = fill(target, () => {
         let w = (pri.length >= 3 && Math.random() < 0.75) ? pick(pri) : pick(all);
         if (punct.length && Math.random() < 0.35) {
@@ -278,7 +288,7 @@
           return pick(letters) + pick(letters) + pick(weak);
         });
       }
-      if (kind === 'home') return G.words(G.allowed(4), [], len).text;
+      if (kind === 'home') return G.words(G.allowed(G.homeIdx()), [], len).text;
       if (kind === 'sentences') return G.sentences(al, len + 30);
       return G.words(al, [], len).text;
     },

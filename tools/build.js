@@ -19,7 +19,7 @@ const version = process.env.BT_VERSION || pkg.version;
 /* Web-App (auch für GitHub Pages) */
 const WEB = ['index.html', 'manifest.webmanifest', 'sw.js', 'icon.ico', 'icons', 'css', 'js'];
 /* Release-ZIP: Web-App + Starter + Doku */
-const INCLUDE = [...WEB, 'TastaturTrainer starten.bat', 'Desktop-Verknuepfung erstellen.bat', 'README.md', 'SECURITY.md', 'SIGNING.md', 'LICENSE'];
+const INCLUDE = [...WEB, 'TastaturTrainer starten.bat', 'Desktop-Verknuepfung erstellen.bat', 'README.md', 'README.en.md', 'SECURITY.md', 'SIGNING.md', 'LICENSE'];
 
 function collect(rel) {
   const abs = path.join(ROOT, rel);

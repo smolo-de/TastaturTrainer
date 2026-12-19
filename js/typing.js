@@ -4,11 +4,42 @@
   const esc = BT.esc;
   const t = (k, p) => BT.t(k, p);
 
-  /* Tastatur-Ereignis -> getipptes Zeichen (oder null) */
+  /* Tastatur-Ereignis -> getipptes Zeichen (oder null)
+   *
+   * AltGr: Windows meldet AltGr als Strg+Alt, macOS nutzt die Wahltaste (Alt) – beides sind Zeichen, keine Kürzel.
+   * Tottasten (´ ` ^ ¨ ~): Der Browser meldet zuerst „Dead“ und je nach System danach das fertige Zeichen (é)
+   * oder nur den Buchstaben (e). Deshalb merkt sich die App die Tottaste selbst (BT.deadPending) und setzt das
+   * Zeichen notfalls selbst zusammen. Das klappt auch, wenn das System die Taste gar nicht als Tottaste behandelt. */
+  const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+  BT.deadPending = null; // gedrückte Tottaste, die auf ihren Buchstaben wartet ('?' = unbekannte Tottaste)
+  BT.clearDead = () => { BT.deadPending = null; };
+
+  function deadFromEvent(e) {
+    const shift = !!e.shiftKey;
+    const alt = !!(e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey) || (MAC && e.altKey);
+    const hit = Object.values(BT.DEAD_KEYS).find((d) => d.key.phys === e.code && d.shift === shift && d.alt === alt);
+    return hit ? hit.ch : '?';
+  }
+
   BT.keyChar = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return null; // Strg-Kürzel und AltGr ignorieren
-    if (!e.key || e.key === 'Dead' || e.key.length !== 1) return null;
-    return e.key;
+    if (e.metaKey) return null;
+    if (e.ctrlKey || e.altKey) {
+      const altGr = (e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey) || (MAC && e.altKey && !e.ctrlKey);
+      if (!altGr) return null; // Strg-/Alt-Kürzel
+    }
+    if (!e.key) return null;
+    if (e.key === 'Dead') { BT.deadPending = deadFromEvent(e); return null; }
+    if (e.key.length !== 1) return null; // Umschalt, Pfeile, F-Tasten …: eine wartende Tottaste bleibt bestehen
+    const d = BT.deadPending;
+    if (d === null) {
+      /* Das System kennt hier keine Tottaste, das Layout der App schon: trotzdem als Tottaste behandeln */
+      if (BT.DEAD_KEYS[e.key]) { BT.deadPending = e.key; return null; }
+      return e.key;
+    }
+    BT.deadPending = null;
+    const table = BT.COMPOSE[d] || {};
+    if (e.key === ' ') return d === '?' ? ' ' : d;
+    return table[e.key] || e.key; // schon vom Browser zusammengesetzt (é) oder kein passender Buchstabe
   };
 
   /* ---------- Zustand einer Runde ---------- */
@@ -58,28 +89,56 @@
     }
   };
 
-  /* Welcher Finger? Als Satzteil, z. B. „mit dem linken Zeigefinger“ / „with your left index finger“ */
-  BT.fingerText = (ch) => {
-    const m = BT.CHAR_MAP[ch];
-    if (!m) return '';
-    if (ch === ' ') return t('finger.with', { f: BT.FINGERS.TH.dat });
-    const f = BT.FINGERS[m.key.finger];
-    if (m.shift) {
-      const sf = BT.FINGERS[BT.shiftFor(m.key).finger];
-      return t('finger.shiftHint', { ws: t('finger.with', { f: sf.dat }), key: esc(BT.keyLabel(m.key.base)), wf: t('finger.with', { f: f.dat }) });
-    }
-    return t('finger.with', { f: f.dat });
+  /* Ein Tastendruck als Satzteil, z. B. „mit dem linken Zeigefinger“ / „⇧ mit … halten, E mit …“ */
+  const stepLabel = (st) => (st.key.id === 'Space' ? t('key.space') : BT.keyLabel(st.key.base));
+  function stepText(st) {
+    const f = st.key.finger === 'TH' ? BT.FINGERS.TH : BT.FINGERS[st.key.finger];
+    const wf = t('finger.with', { f: f.dat });
+    if (!st.shift && !st.alt) return wf;
+    const key = esc(BT.keyLabel(st.key.base));
+    const ws = t('finger.with', { f: BT.FINGERS[BT.shiftFor(st.key).finger].dat });
+    const wa = t('finger.with', { f: BT.FINGERS.RT.dat });
+    if (st.shift && st.alt) return t('finger.altShiftHint', { altgr: esc(BT.altGrLabel()), wa, ws, key, wf });
+    if (st.alt) return t('finger.altHint', { altgr: esc(BT.altGrLabel()), wa, key, wf });
+    return t('finger.shiftHint', { ws, key, wf });
+  }
+  BT.altGrLabel = () => {
+    const row = BT.KEYBOARD[BT.KEYBOARD.length - 1];
+    const k = row.find((x) => x.id === 'AltRight');
+    return k ? k.label : 'Alt Gr';
   };
 
-  /* Hinweis, welcher Finger die nächste Taste drückt */
-  BT.hintHtml = (ch) => {
-    const m = BT.CHAR_MAP[ch];
-    if (!m) return '';
-    if (ch === ' ') return `<span class="kcap wide fc-thumb">${esc(t('key.space'))}</span> ${BT.fingerText(ch)}`;
-    const f = BT.FINGERS[m.key.finger];
-    const cap = `<span class="kcap fc-${f.type}">${esc(BT.keyLabel(m.key.base))}</span>`;
-    if (m.shift) return `<span class="kcap fc-pinky">⇧</span> + ${cap} <span class="hint-sep">·</span> ${BT.fingerText(ch)}`;
-    return `${cap} ${BT.fingerText(ch)}`;
+  /* Welcher Finger? Bei Tottasten beide Schritte: „zuerst …, dann …“ */
+  BT.fingerText = (ch) => {
+    const steps = BT.stepsFor(ch);
+    if (!steps.length) return '';
+    if (steps.length === 1) return stepText(steps[0]);
+    /* einfache Taste: „A mit dem …“; mit Umschalt/AltGr nennt der Text die Taste schon selbst */
+    const full = (st) => (st.shift || st.alt ? stepText(st) : `${esc(stepLabel(st))} ${stepText(st)}`);
+    return t('finger.deadHint', { first: full(steps[0]), then: full(steps[1]) });
+  };
+
+  function stepCaps(st) {
+    const f = BT.FINGERS[st.key.finger];
+    const cap = st.key.id === 'Space'
+      ? `<span class="kcap wide fc-thumb">${esc(t('key.space'))}</span>`
+      : `<span class="kcap fc-${f.type}">${esc(BT.keyLabel(st.key.base))}</span>`;
+    return (st.alt ? `<span class="kcap wide fc-thumb">${esc(BT.altGrLabel())}</span> + ` : '')
+      + (st.shift ? '<span class="kcap fc-pinky">⇧</span> + ' : '') + cap;
+  }
+
+  /* Hinweis, welcher Finger die nächste Taste drückt. `waiting`: Die Tottaste ist schon gedrückt. */
+  BT.hintHtml = (ch, waiting) => {
+    const steps = BT.stepsFor(ch);
+    if (!steps.length) return '';
+    if (steps.length === 1) {
+      const st = steps[0];
+      const sep = st.shift || st.alt ? ' <span class="hint-sep">·</span> ' : ' ';
+      return stepCaps(st) + sep + stepText(st);
+    }
+    const [dead, main] = steps;
+    if (waiting) return `${stepCaps(main)} <span class="hint-sep">·</span> ${t('finger.deadNow', { then: stepText(main) })}`;
+    return `${stepCaps(dead)} <span class="hint-sep">→</span> ${stepCaps(main)} <span class="hint-sep">·</span> ${BT.fingerText(ch)}`;
   };
 
   /* ---------- Ansicht: Text, Statistik, Tastatur, Hände ---------- */
@@ -165,9 +224,13 @@
         comboEl.textContent = typer.combo;
         comboChip.classList.toggle('hot', typer.combo >= 20);
         const next = typer.done ? null : chars[pos];
-        kb.highlight(next);
-        hands.highlight(next != null ? BT.fingersFor(next) : []);
-        hintEl.innerHTML = next != null ? BT.hintHtml(next) : t('tv.done');
+        const steps = next != null ? BT.stepsFor(next) : [];
+        /* Zeichen mit Tottaste: erst den Akzent zeigen, nach dem Druck den Buchstaben */
+        const waiting = steps.length === 2 && BT.deadPending === steps[0].ch;
+        const step = steps.length === 2 && !waiting ? steps[0] : steps[steps.length - 1];
+        kb.highlightStep(step || null);
+        hands.highlight(step ? BT.stepFingers(step) : []);
+        hintEl.innerHTML = next != null ? BT.hintHtml(next, waiting) : t('tv.done');
         scrollToCur();
       }
 
@@ -180,8 +243,12 @@
 
       function handleKey(e) {
         if (e.getModifierState) capsEl.hidden = !e.getModifierState('CapsLock');
+        const deadBefore = BT.deadPending;
         const ch = BT.keyChar(e);
-        if (ch === null) return false;
+        if (ch === null) {
+          if (BT.deadPending !== deadBefore && !typer.done) update(); // Tottaste gedrückt: jetzt den Buchstaben zeigen
+          return false;
+        }
         e.preventDefault();
         if (e.repeat || typer.done) return true;
         const before = typer.pos;
@@ -207,6 +274,7 @@
         return true;
       }
 
+      BT.clearDead();
       update();
       return { typer, handleKey, kb, hands, root };
     },

@@ -46,7 +46,7 @@
 
   const DEFAULT_SETTINGS = {
     sound: true, keySound: false, showKeyboard: true, showHands: true, showHint: true,
-    textSize: 'm', dailyGoal: 10, theme: 'light', unlockAll: false, lang: 'de',
+    textSize: 'm', dailyGoal: 10, theme: 'light', unlockAll: false, lang: 'de', layout: null,
   };
 
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -58,8 +58,10 @@
   const entries = (o, max) => (isObj(o) ? Object.entries(o).slice(0, max) : []);
   const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const knownLang = (v) => (typeof v === 'string' && BT.I18N && BT.I18N[v] ? v : null);
+  /* Tastatur: nur eine, für die es in dieser Sprache einen Kurs gibt (null = Standard der Sprache) */
+  const knownLayout = (lang, v) => (typeof v === 'string' && BT.coursesOf(lang).some((c) => c.layout === v) ? v : null);
 
-  function blankProfile(name, avatar, lang) {
+  function blankProfile(name, avatar, lang, layout) {
     return {
       id: newId(),
       name, avatar, created: Date.now(), lastUsed: Date.now(),
@@ -72,7 +74,7 @@
       achievements: {},
       history: [],
       flags: { guideDone: false },
-      settings: Object.assign({}, DEFAULT_SETTINGS, { lang: lang || DEFAULT_SETTINGS.lang }),
+      settings: Object.assign({}, DEFAULT_SETTINGS, { lang: lang || DEFAULT_SETTINGS.lang, layout: knownLayout(lang || DEFAULT_SETTINGS.lang, layout) }),
     };
   }
 
@@ -140,11 +142,12 @@
       theme: oneOf(s.theme, ['light', 'dark'], d.theme), unlockAll: bool(s.unlockAll, d.unlockAll),
       lang: knownLang(s.lang) || d.lang,
     };
+    p.settings.layout = knownLayout(p.settings.lang, s.layout);
     return p;
   }
 
   function sanitizeData(d) {
-    const out = { version: 2, activeId: null, lang: null, profiles: {} };
+    const out = { version: 2, activeId: null, lang: null, layout: null, profiles: {} };
     if (!isObj(d)) return out;
     entries(d.profiles, MAX_PROFILES).forEach(([, raw]) => {
       const p = sanitizeProfile(raw);
@@ -152,11 +155,12 @@
     });
     out.activeId = typeof d.activeId === 'string' && out.profiles[d.activeId] ? d.activeId : null;
     out.lang = knownLang(d.lang);
+    out.layout = out.lang ? knownLayout(out.lang, d.layout) : null;
     return out;
   }
 
   BT.Store = {
-    data: { version: 2, activeId: null, lang: null, profiles: {} },
+    data: { version: 2, activeId: null, lang: null, layout: null, profiles: {} },
     persistOk: true,
     MAX_IMPORT_BYTES,
     sanitizeData,
@@ -188,7 +192,7 @@
     /* Alles löschen: alle Profile und Ergebnisse (EXE: die Daten-Datei wird gelöscht) */
     clearAll() {
       try { this.backend.clear(); } catch (e) { console.warn('TastaturTrainer: Löschen fehlgeschlagen', e); }
-      this.data = { version: 2, activeId: null, lang: this.data.lang, profiles: {} };
+      this.data = { version: 2, activeId: null, lang: this.data.lang, layout: this.data.layout, profiles: {} };
     },
 
     get profile() { return this.data.profiles[this.data.activeId] || null; },
@@ -198,14 +202,24 @@
       const p = this.profile;
       return (p && p.settings.lang) || this.data.lang || BT.guessLang();
     },
-    setLang(code) {
+    /* Tastatur: Ein Profil behält seine Tastatur (ohne Angabe: Standard der Sprache, damit bestehende Profile
+     * ihren Kurs behalten). Ohne Profil: zuletzt gewählte, sonst nach der Region der Browsersprache geraten. */
+    currentLayout() {
+      const p = this.profile;
+      const lang = this.currentLang();
+      if (p) return knownLayout(lang, p.settings.layout) || BT.courseFor(lang).layout;
+      return (this.data.lang === lang && knownLayout(lang, this.data.layout)) || BT.guessLayout(lang);
+    },
+    setLang(code, layout) {
       this.data.lang = knownLang(code) || BT.DEFAULT_LANG;
-      if (this.profile) this.profile.settings.lang = this.data.lang;
+      this.data.layout = knownLayout(this.data.lang, layout) || BT.courseFor(this.data.lang).layout;
+      if (this.profile) { this.profile.settings.lang = this.data.lang; this.profile.settings.layout = this.data.layout; }
       this.save();
     },
 
     create(name, avatar) {
-      const p = blankProfile(str(name, 16).trim() || '?', avatar, this.data.lang || BT.lang);
+      const lang = this.data.lang || BT.lang;
+      const p = blankProfile(str(name, 16).trim() || '?', avatar, lang, lang === BT.lang ? BT.LAYOUT_ID : null);
       this.data.profiles[p.id] = p;
       this.data.activeId = p.id;
       this.save();
@@ -217,6 +231,7 @@
       this.data.activeId = id;
       this.data.profiles[id].lastUsed = Date.now();
       this.data.lang = this.data.profiles[id].settings.lang;
+      this.data.layout = this.currentLayout();
       this.save();
     },
 
@@ -229,7 +244,7 @@
     resetProgress(id) {
       const old = this.data.profiles[id];
       if (!old) return;
-      const p = blankProfile(old.name, old.avatar, old.settings.lang);
+      const p = blankProfile(old.name, old.avatar, old.settings.lang, old.settings.layout);
       p.id = old.id;
       p.created = old.created;
       p.settings = Object.assign({}, old.settings, { unlockAll: false });
@@ -241,7 +256,7 @@
     importData(d) {
       const clean = sanitizeData(d);
       if (!Object.keys(clean.profiles).length) throw new Error('invalid');
-      clean.lang = clean.lang || this.data.lang;
+      if (!clean.lang) { clean.lang = this.data.lang; clean.layout = this.data.layout; }
       this.data = clean;
       this.save();
     },

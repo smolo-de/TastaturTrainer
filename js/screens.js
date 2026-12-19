@@ -335,8 +335,11 @@
             <p class="muted">${t('settings.languageDesc')}</p>
             <div class="lang-choices">${BT.langs().map((c) => {
               const m = BT.I18N[c].meta;
-              return `<button class="lang-choice${c === BT.lang ? ' on' : ''}" data-lang="${c}"><span class="lc-flag lang-code">${m.flag}</span><span><b>${esc(m.name)}</b><small>${esc(m.keyboard)}</small></span></button>`;
+              return `<button class="lang-choice${c === BT.lang ? ' on' : ''}" data-lang="${c}"><span class="lc-flag lang-code">${m.flag}</span><span><b>${esc(m.name)}</b><small>${esc(BT.coursesOf(c).map((x) => x.keyboard).join(' · '))}</small></span></button>`;
             }).join('')}</div>
+            ${BT.coursesOf(BT.lang).length > 1 ? `<h3 class="card-sub">${t('settings.keyboard')}</h3>
+            <div class="lang-choices">${BT.coursesOf(BT.lang).map((c) =>
+              `<button class="lang-choice${c === BT.course ? ' on' : ''}" data-layout="${esc(c.layout)}"><span class="lc-flag lang-code">⌨️</span><span><b>${esc(c.keyboard)}</b></span></button>`).join('')}</div>` : ''}
           </div>
           <div class="card">
             <h2 class="card-title">${t('settings.sound')}</h2>
@@ -433,7 +436,7 @@
         parentGate(() => confirmModal(t('settings.importTitle'), t('settings.importText', { n }), t('settings.importOk'), () => {
           try {
             BT.Store.importData(clean);
-            BT.setLang(BT.Store.currentLang());
+            BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
             App.applySettings();
             App.go('profiles');
             App.toast(t('toast.backupLoaded'));

@@ -32,7 +32,7 @@
 
     init() {
       BT.Store.load();
-      BT.setLang(BT.Store.currentLang());
+      BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
       document.addEventListener('keydown', (e) => this.onKeyDown(e));
       document.addEventListener('click', (e) => this.onClick(e));
       document.addEventListener('pointerdown', () => BT.Sound.unlock());
@@ -49,25 +49,33 @@
       document.body.dataset.ts = st.textSize || 'm';
     },
 
-    /* Sprache wechseln: Texte, Kurs und Tastatur-Layout; aktuelle Seite neu aufbauen */
-    switchLang(code) {
-      BT.Store.setLang(code);
-      BT.setLang(code);
+    /* Sprache und/oder Tastatur wechseln: Texte, Kurs und Tastatur-Layout; aktuelle Seite neu aufbauen.
+     * Ohne Angabe einer Tastatur wird sie für die neue Sprache geraten (Region der Browsersprache). */
+    switchLang(code, layout) {
+      BT.Store.setLang(code, layout || BT.guessLayout(code));
+      BT.setLang(BT.Store.currentLang(), BT.Store.data.layout);
       const name = ['profiles', 'settings'].includes(this.current) ? this.current : 'home';
       this.go(name);
     },
+    /* Sprachwahl; hat die aktuelle Sprache mehrere Tastaturen, kommt eine zweite Zeile dazu */
     langSwitchHtml() {
-      return `<div class="seg lang-switch" role="group" aria-label="${esc(t('welcome.language'))}">${BT.langs().map((c) => {
+      const langs = `<div class="seg lang-switch" role="group" aria-label="${esc(t('welcome.language'))}">${BT.langs().map((c) => {
         const m = BT.I18N[c].meta;
-        return `<button class="${c === BT.lang ? 'on' : ''}" data-lang="${c}" title="${esc(m.keyboard)}"><span class="lang-code">${m.flag}</span> ${esc(m.name)}</button>`;
+        return `<button class="${c === BT.lang ? 'on' : ''}" data-lang="${c}" title="${esc(BT.coursesOf(c).map((x) => x.keyboard).join(' · '))}"><span class="lang-code">${m.flag}</span> ${esc(m.name)}</button>`;
       }).join('')}</div>`;
+      const cs = BT.coursesOf(BT.lang);
+      if (cs.length < 2) return langs;
+      return `${langs}<div class="seg lang-switch kb-switch" role="group" aria-label="${esc(t('welcome.keyboard'))}">${cs.map((c) =>
+        `<button class="${c === BT.course ? 'on' : ''}" data-layout="${esc(c.layout)}">⌨️ ${esc(c.keyboard)}</button>`).join('')}</div>`;
     },
     bindLangSwitch(root) {
       $$('[data-lang]', root).forEach((b) => { b.onclick = () => { if (b.dataset.lang !== BT.lang) this.switchLang(b.dataset.lang); }; });
+      $$('[data-layout]', root).forEach((b) => { b.onclick = () => { if (b.dataset.layout !== BT.LAYOUT_ID) this.switchLang(BT.lang, b.dataset.layout); }; });
     },
 
     go(name, ...args) {
       if (!S[name]) { console.error('Unbekannte Seite:', name); return; }
+      BT.clearDead(); // eine wartende Tottaste gilt nicht über den Seitenwechsel hinaus
       if (!P() && !NO_PROFILE_OK.has(name)) name = 'profiles';
       if (this.cleanup) { try { this.cleanup(); } catch (err) { console.error(err); } }
       this.cleanup = null;
@@ -378,7 +386,7 @@
     $$('.profile-card[data-pid]').forEach((b) => {
       b.onclick = () => {
         BT.Store.activate(b.dataset.pid);
-        BT.setLang(BT.Store.currentLang());
+        BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
         App.applySettings();
         App.go('home');
       };
@@ -529,6 +537,8 @@
       const m = BT.CHAR_MAP[k];
       const f = BT.FINGERS[m.key.finger];
       const name = BT.KEY_NAMES[k] ? ` <small>(${esc(BT.KEY_NAMES[k])})</small>` : '';
+      /* AltGr oder Tottaste: Der Tipp-Hinweis beschreibt alle Schritte */
+      if (m.alt || m.dead) return `<li class="long"><span class="kcap fc-${f.type}">${esc(k)}</span><span>${name} ${BT.fingerText(k)}</span></li>`;
       if (m.shift) {
         const sf = BT.FINGERS[BT.shiftFor(m.key).finger];
         const combo = t('intro.shiftCombo', { base: esc(BT.keyLabel(m.key.base)), finger: f.name, withShift: t('finger.with', { f: sf.dat }) });
