@@ -115,4 +115,4 @@ npm run test:exe   # EXE bauen und allein in einem leeren Ordner selbst testen
 
 **Neue Sprache, Tastatur oder Kurs hinzufügen:** Die Anleitung steht in [CONTRIBUTING.md](CONTRIBUTING.md). `npm run check` meldet fehlende Texte, abweichende Platzhalter, Wörter, die auf dem Layout nicht tippbar sind, und neue Tasten, die in den Übungen nie vorkommen.
 
-**Build-Pipeline** (GitHub Actions): Bei jedem Push und Pull Request laufen `check`, `test:server` und `e2e` unter Linux. Danach werden ZIP und Web-App gebaut, und unter Windows wird die EXE gebaut und selbst getestet. Bei einem Push auf `main` wird die Web-App auf GitHub Pages veröffentlicht. Ein Tag `v*` (z. B. `git tag v1.1.0 && git push --tags`) erstellt ein GitHub-Release mit ZIP, EXE und Prüfsummen.
+**Build-Pipeline** (GitHub Actions): Bei jedem Push und Pull Request laufen `check`, `test:server` und `e2e` unter Linux. Danach werden ZIP und Web-App gebaut, und unter Windows wird die EXE gebaut und selbst getestet. Bei einem Push auf `main` wird die Web-App auf GitHub Pages veröffentlicht. Ein Tag `v*` (z. B. `git tag v1.2.0 && git push --tags`) erstellt ein GitHub-Release mit ZIP, EXE und Prüfsummen.
