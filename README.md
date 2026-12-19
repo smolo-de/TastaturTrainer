@@ -14,7 +14,7 @@
 **↺ Zurücksetzen:** Oben in der App gibt es einen Button, abgesichert mit einer kleinen Rechenaufgabe für Eltern und Lehrkräfte. Er löscht den Fortschritt eines Profils oder alles. Bei der EXE reicht es auch, `TastaturTrainer-Daten.json` zu löschen, während die App geschlossen ist.
 
 > 🇬🇧 **English:** **[Start in the browser](https://smolo-de.github.io/TastaturTrainer/)** · **[Download TastaturTrainer.exe](https://github.com/smolo-de/TastaturTrainer/releases/latest/download/TastaturTrainer.exe)** · **[ZIP (HTML version)](https://github.com/smolo-de/TastaturTrainer/releases/latest)**
-> A touch typing trainer for children in **English (US and UK keyboard)** and **German (German and Swiss keyboard)**. No installation and no admin rights needed; no data leaves the computer. Switch the language and keyboard on the start screen or in *Settings → Language & keyboard*. **[Full README in English](README.en.md)** · **[Contributing](CONTRIBUTING.md)**
+> A touch typing trainer for children in **English (US and UK keyboard)** and **German (German and Swiss keyboard)**, plus **Spanish** and **Polish** as beta. No installation and no admin rights needed; no data leaves the computer. Switch the language and keyboard on the start screen or in *Settings → Language & keyboard*. **[Full README in English](README.en.md)** · **[Contributing](CONTRIBUTING.md)**
 
 ---
 
@@ -51,16 +51,20 @@ Die Profile liegen dann in `/data/profiles.json`. Für Unraid gibt es ein Templa
 | Deutsch | Schweizer Tastatur (QWERTZ) | wie oben, aber Ü Ä ohne ß (in der Schweiz „ss“) und eine zusätzliche Lektion für die großen Umlaute Ä Ö Ü über die Tottaste ¨ |
 | English | US keyboard (QWERTY) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z ' · all letters · capitals · ! ? : · numbers · sentences |
 | English | UK keyboard (QWERTY) | as above, with British spelling and words |
+| Español **(Beta)** | teclado español (QWERTY, España) | F J · D K · S L · A Ñ · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z - · á é í ó ú · mayúsculas · ¡ ! ¿ ? : · números · frases |
+| Polski **(Beta)** | klawiatura polska (programisty) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z · ą ę ó · ł ń ś · ć ż ź · wielkie litery · ! ? : · liczby · zdania |
 
 Sprache und Tastatur werden getrennt gewählt und pro Profil gespeichert. Die Sprache bestimmt Texte, Übungswörter und Sätze, die Tastatur das Layout der Bildschirm-Tastatur. Beim ersten Start schlägt die App beides anhand der Browsersprache vor (z. B. `de-CH` → Schweizer Tastatur). Den Lernfortschritt gibt es pro Kurs (Sprache + Tastatur) getrennt; XP, Level, Abzeichen und Spiel-Rekorde gelten für alle Kurse.
 
 Die Bildschirm-Tastatur zeigt auch Zeichen, die **AltGr** brauchen (z. B. @ und €), und führt bei **Tottasten** durch beide Schritte (erst ¨, dann A ergibt Ä). Die Schweizer und die UK-Tastatur sind noch nicht auf echten Tastaturen erprobt – Rückmeldungen sind willkommen.
 
+**Beta-Sprachen:** Spanisch und Polnisch sind neu. Oberfläche, Wörter und Sätze sind **KI-generiert**; noch niemand mit dieser Muttersprache hat sie geprüft, und die Tastaturen sind nicht an echter Hardware erprobt; die App kennzeichnet beide Sprachen deshalb als „Beta“. Im Spanischen entstehen die Tilden über die Tottaste ´, im Polnischen die Buchstaben ą ć ę ł ń ó ś ź ż über AltGr. Für Spanisch gibt es bisher nur die Tastatur aus Spanien, nicht die lateinamerikanische. Gegenlesen ist ausdrücklich erwünscht: Wer Fehler findet oder eine Sprache prüfen möchte, legt bitte ein [Issue](https://github.com/smolo-de/TastaturTrainer/issues) an (siehe [CONTRIBUTING](CONTRIBUTING.md#reviewing-a-beta-language)).
+
 Weitere Sprachen und Tastaturen: siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Was drin ist
 
-- **Lernpfad:** 20 Lektionen in 4 Welten (Insel, Zauberwald, Kristallhöhle, Drachenburg); auf der Schweizer Tastatur 21.
+- **Lernpfad:** 20 Lektionen in 4 Welten (Insel, Zauberwald, Kristallhöhle, Drachenburg); auf der Schweizer Tastatur 21, im polnischen Kurs 22.
   - Vor jeder Lektion kommt eine Erklärung: welche Tasten neu sind und welcher Finger sie drückt. Tastatur und Hände zeigen es farbig, und die neuen Tasten lassen sich gleich ausprobieren.
   - Danach kommen **3 Runden**: neue Tasten → Buchstaben-Mix → echte Wörter bzw. Sätze.
   - Es kommen immer nur Tasten vor, die schon gelernt wurden.
@@ -88,7 +92,7 @@ Reines HTML, CSS und JavaScript, ohne Abhängigkeiten. Für die Werkzeuge reicht
 
 ```bash
 npm run check   # Syntax, Übersetzungen, Tastaturen, Kursinhalte, Sicherheitstests der Datenprüfung
-npm run e2e     # Browser-Test mit headless Chrome/Edge (beide Sprachen, Schweizer Tastatur, CSP, XSS)
+npm run e2e     # Browser-Test mit headless Chrome/Edge (alle Sprachen, Schweizer Tastatur, CSP, XSS)
 npm run test:server  # Heimserver: API, ausgelieferte Dateien, Daten, Speicher-Umleitung
 npm run serve        # Heimserver lokal starten: http://127.0.0.1:8080, Daten in ./data
 npm run build      # dist/TastaturTrainer-<version>.zip + SHA-256 und dist/site (GitHub Pages)
@@ -100,9 +104,9 @@ npm run test:exe   # EXE bauen und allein in einem leeren Ordner selbst testen
 |---|---|
 | `index.html` | Einstieg und Content-Security-Policy |
 | `js/i18n.js` | Sprache, Tastatur und Kurs zusammenführen; Kurse ableiten |
-| `js/locales/de.js`, `js/locales/en.js` | Oberflächen-Texte und Standardkurs je Sprache |
+| `js/locales/de.js`, `en.js`, `es.js`, `pl.js` | Oberflächen-Texte und Standardkurs je Sprache |
 | `js/locales/de-ch.js`, `js/locales/en-gb.js` | abgeleitete Kurse für weitere Tastaturen |
-| `js/layouts.js` | Tastatur-Layouts (Deutschland, Schweiz, USA, UK) mit AltGr und Tottasten |
+| `js/layouts.js` | Tastatur-Layouts (Deutschland, Schweiz, USA, UK, Spanien, Polen) mit AltGr und Tottasten |
 | `js/gen.js` | Übungstexte erzeugen |
 | `js/typing.js`, `js/keyboard.js` | Tipp-Engine, Bildschirm-Tastatur und Hände |
 | `js/progress.js`, `js/store.js` | Sterne, XP, Abzeichen; Speicherung mit Schema-Prüfung |

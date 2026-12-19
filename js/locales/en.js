@@ -189,6 +189,7 @@
         language: '🌍 Language & keyboard',
         languageDesc: 'Sets the texts, the practice words and the keyboard layout. Learning progress is saved separately for each language and keyboard.',
         keyboard: 'Keyboard',
+        betaNote: 'Beta: the texts in this language were written by an AI and have not been checked by a native speaker yet. Corrections and reviews are very welcome!',
         sound: '🔊 Sound', sounds: 'Sound effects', soundsDesc: 'Sounds for successes, mistakes and games',
         keySound: 'Typing click', keySoundDesc: 'A soft click for every correct keystroke',
         display: '🖥️ Display', showKeyboard: 'Show on-screen keyboard', showKeyboardDesc: 'Hidden = pro mode with +25 % XP',

@@ -141,7 +141,7 @@ const check = (cond, msg) => { if (!cond) problems.push('ASSERT ' + msg); };
   await send('Page.navigate', { url: APP_URL });
   await sleep(1200);
 
-  for (const lang of ['de', 'en']) {
+  for (const lang of ['de', 'en', 'es', 'pl']) {
     await reset();
     await ev(`document.querySelector('#modal-root [data-close]') ; BT.App.closeModal(); document.querySelector('[data-lang="${lang}"]').click()`);
     await sleep(300);

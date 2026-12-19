@@ -71,6 +71,30 @@
         bottom('Ctrl', 'Alt'),
       ],
     },
+    /* Spanien (ISO): ñ direkt, Akzente über die Tottaste ´ (á é í ó ú), ü über ¨ */
+    es: {
+      home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: 'ñ' },
+      dead: '`^´¨',
+      rows: [
+        [k('º', 'ª', 'LP', { alt: '\\' }), k('1', '!', 'LP', { alt: '|' }), k('2', '"', 'LR', { alt: '@' }), k('3', '·', 'LM', { alt: '#' }), k('4', '$', 'LI', { alt: '~' }), k('5', '%', 'LI'), k('6', '&', 'RI', { alt: '¬' }), k('7', '/', 'RI'), k('8', '(', 'RM'), k('9', ')', 'RR'), k('0', '=', 'RP'), k("'", '?', 'RP'), k('¡', '¿', 'RP'), s('Backspace', '⌫', 2, 'RP')],
+        [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'), k('w', 'W', 'LR'), k('e', 'E', 'LM', { alt: '€' }), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('y', 'Y', 'RI'), k('u', 'U', 'RI'), k('i', 'I', 'RM'), k('o', 'O', 'RR'), k('p', 'P', 'RP'), k('`', '^', 'RP', { alt: '[' }), k('+', '*', 'RP', { alt: ']' }), enter1()],
+        [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k('ñ', 'Ñ', 'RP'), k('´', '¨', 'RP', { alt: '{' }), k('ç', 'Ç', 'RP', { alt: '}' }), enter2()],
+        [s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP'), k('z', 'Z', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI'), k(',', ';', 'RM'), k('.', ':', 'RR'), k('-', '_', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
+        bottom('Ctrl', 'Alt Gr'),
+      ],
+    },
+    /* Polen („Programmierer“-Belegung, ANSI): wie USA, polnische Buchstaben mit AltGr (ą ć ę ł ń ó ś ź ż) */
+    pl: {
+      ansi: true,
+      home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: ';' },
+      rows: [
+        [k('`', '~', 'LP'), k('1', '!', 'LP'), k('2', '@', 'LR'), k('3', '#', 'LM'), k('4', '$', 'LI'), k('5', '%', 'LI'), k('6', '^', 'RI'), k('7', '&', 'RI'), k('8', '*', 'RM'), k('9', '(', 'RR'), k('0', ')', 'RP'), k('-', '_', 'RP'), k('=', '+', 'RP'), s('Backspace', '⌫', 2, 'RP')],
+        [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'), k('w', 'W', 'LR'), k('e', 'E', 'LM', { alt: 'ę', altShift: 'Ę' }), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('y', 'Y', 'RI'), k('u', 'U', 'RI', { alt: '€' }), k('i', 'I', 'RM'), k('o', 'O', 'RR', { alt: 'ó', altShift: 'Ó' }), k('p', 'P', 'RP'), k('[', '{', 'RP'), k(']', '}', 'RP'), k('\\', '|', 'RP', 1.5)],
+        [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP', { alt: 'ą', altShift: 'Ą' }), k('s', 'S', 'LR', { alt: 'ś', altShift: 'Ś' }), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR', { alt: 'ł', altShift: 'Ł' }), k(';', ':', 'RP'), k("'", '"', 'RP'), s('Enter', '↵', 2.25, 'RP')],
+        [s('ShiftLeft', '⇧', 2.25, 'LP'), k('z', 'Z', 'LP', { alt: 'ż', altShift: 'Ż' }), k('x', 'X', 'LR', { alt: 'ź', altShift: 'Ź' }), k('c', 'C', 'LM', { alt: 'ć', altShift: 'Ć' }), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI', { alt: 'ń', altShift: 'Ń' }), k('m', 'M', 'RI'), k(',', '<', 'RM'), k('.', '>', 'RR'), k('/', '?', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
+        bottom('Ctrl', 'Alt Gr'),
+      ],
+    },
     /* Vereinigtes Königreich (ISO) */
     uk: {
       home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: ';' },

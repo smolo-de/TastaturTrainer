@@ -188,6 +188,12 @@ ok(lv('Ä') === '¨+Shift+a' && lv('Ö') === '¨+Shift+o' && lv('Ü') === '¨+Sh
 ok(!BT.CHAR_MAP['ß'] && lv('@') === 'AltGr+2' && lv('!') === 'Shift+¨' && lv('?') === "Shift+'", 'Schweiz: kein ß, @ ! ?');
 BT.useLayout('uk');
 ok(lv('"') === 'Shift+2' && lv('@') === "Shift+'" && lv('£') === 'Shift+3' && lv('€') === 'AltGr+4' && lv('#') === '#', 'UK: " @ £ € #');
+BT.useLayout('es');
+ok(lv('ñ') === 'ñ' && lv('Ñ') === 'Shift+ñ' && lv('á') === '´+a' && lv('Ú') === '´+Shift+u' && lv('ü') === '¨+u', 'Spanien: ñ direkt, Tilden und ü über Tottasten');
+ok(lv('¡') === '¡' && lv('¿') === 'Shift+¡' && lv('?') === "Shift+'" && lv('!') === 'Shift+1' && lv('@') === 'AltGr+2', 'Spanien: ¡ ¿ ? ! @');
+BT.useLayout('pl');
+ok(lv('ą') === 'AltGr+a' && lv('ł') === 'AltGr+l' && lv('ź') === 'AltGr+x' && lv('ż') === 'AltGr+z' && lv('Ł') === 'AltGr+Shift+l', 'Polen: Buchstaben mit AltGr');
+ok(BT.stepKeyIds(BT.CHAR_MAP['Ś']).length === 3 && Object.keys(BT.DEAD_KEYS).length === 0, 'Polen: Ś = AltGr + Umschalt + S, keine Tottasten');
 BT.useLayout('us');
 ok(lv('@') === 'Shift+2' && lv('"') === "Shift+'" && Object.keys(BT.DEAD_KEYS).length === 0, 'US: @ " und keine Tottasten');
 
@@ -211,6 +217,10 @@ ok(same(type(ev('Dead', { code: 'Nirgendwo' }), ev('ô')), [null, 'ô']), 'Unbek
 BT.useLayout('chde');
 ok(same(type(ev('Dead', { code: 'BracketRight' }), ev('A', { shiftKey: true })), [null, 'Ä']), 'Schweiz: ¨ + A = Ä');
 ok(same(type(ev('Dead', { code: 'Minus', altGraph: true }), ev('e')), [null, 'é']), 'Schweiz: Tottaste auf der AltGr-Ebene (´)');
+BT.useLayout('es');
+ok(same(type(ev('Dead', { code: 'Quote' }), ev('o')), [null, 'ó']) && same(type(ev('Dead', { code: 'Quote', shiftKey: true }), ev('u')), [null, 'ü']), 'Spanien: ´ + o = ó, ¨ + u = ü');
+BT.useLayout('pl');
+ok(same(type(ev('ł', { ctrlKey: true, altKey: true }), ev('Ż', { altGraph: true, shiftKey: true })), ['ł', 'Ż']), 'Polen: AltGr-Buchstaben (Windows und Linux)');
 BT.useLayout('us');
 ok(same(type(ev('`'), ev('^', { shiftKey: true }), ev('e')), ['`', '^', 'e']), 'US: Akzent-Zeichen sind normale Tasten');
 BT.clearDead();
@@ -222,6 +232,7 @@ ok(guess(['de-CH', 'de']) === 'de/chde' && guess(['de-LI']) === 'de/chde', 'Deut
 ok(guess(['en-US']) === 'en/us' && guess(['en-AU']) === 'en/us' && guess(['en']) === 'en/us', 'Englisch -> US-Tastatur');
 ok(guess(['en-GB', 'en']) === 'en/uk' && guess(['en-IE']) === 'en/uk', 'Englisch (UK) -> UK-Tastatur');
 ok(guess(['fr-CH', 'de-CH']) === 'de/chde' && guess(['ja-JP', 'en-GB']) === 'en/uk', 'Unbekannte erste Sprache: die nächste bekannte zählt');
+ok(guess(['es-ES']) === 'es/es' && guess(['es-MX', 'en']) === 'es/es' && guess(['pl-PL']) === 'pl/pl' && guess(['pl']) === 'pl/pl', 'Spanisch und Polnisch');
 ok(guess(['xx']) === 'de/qwertz' && guess([]) === 'de/qwertz', 'Nichts Bekanntes: Standard');
 ctx.navigator = { language: 'de-DE' };
 
@@ -288,6 +299,16 @@ BT.setLang('en', 'uk');
 ok(BT.t('guide.title') !== undefined && texts(BT.locale.guide).some((s) => s.includes('colour')) && !texts(BT.locale.guide).some((s) => /\bcolor\b/.test(s)), 'UK: colour statt color');
 ok(BT.WORDS.includes('grey') && !BT.WORDS.includes('gray') && BT.KEY_NAMES['.'] === 'full stop', 'UK: grey, full stop');
 ok(BT.fmt.int(1234567) === (1234567).toLocaleString('en-GB'), 'Zahlenformat folgt der Region des Kurses');
+BT.setLang('es');
+const esAll = BT.Gen.allowed(BT.LESSONS.length - 1);
+ok(BT.Gen.canType('África', esAll) && BT.Gen.canType('¿Dónde está Ángel?', esAll), 'Spanisch: Großbuchstaben mit Tilde sind tippbar, sobald die Tilden gelernt sind');
+const esPunct = Array.from({ length: 40 }, () => BT.Gen.punctWords(60)).join(' ');
+ok(/¡[^ ]+!/.test(esPunct) && /¿[^ ]+\?/.test(esPunct) && !/(^| )[^¡¿ :]+[!?]/.test(esPunct), 'Spanisch: Ausrufe und Fragen mit Zeichen davor und danach');
+const esDrill = Array.from({ length: 40 }, () => BT.Gen.punctDrill(esAll, ['¡', '¿', '!', '?'], 60)).join(' ').split(' ');
+ok(esDrill.every((w) => !/[¡¿]$/.test(w) && !/^[!?]/.test(w)), 'Spanisch: ¡ ¿ stehen vor dem Wort, ! ? dahinter');
+ok(BT.I18N.es.meta.beta === true && BT.I18N.pl.meta.beta === true && !BT.I18N.de.meta.beta && !BT.I18N.en.meta.beta, 'Spanisch und Polnisch sind als Beta gekennzeichnet');
+BT.setLang('pl');
+ok(BT.t('home.streak', { n: 1 }).includes('dzień') && BT.t('home.streak', { n: 3 }).includes('dni') && BT.t('finger.with', { f: BT.FINGERS.LI.dat }) === 'lewym palcem wskazującym', 'Polnisch: Mehrzahl und Fingername im Instrumental');
 BT.setLang('en', 'gibtsnicht');
 ok(BT.COURSE_ID === 'us', 'Unbekannte Tastatur: Standardkurs der Sprache');
 

@@ -45,16 +45,20 @@ The profiles are then stored in `/data/profiles.json`. There is a template with 
 | German | Swiss keyboard (QWERTZ) | as above, but Ü Ä without ß (Swiss spelling uses “ss”) and one extra lesson for the capital umlauts Ä Ö Ü, typed with the dead key ¨ |
 | English | US keyboard (QWERTY) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z ' · all letters · capitals · ! ? : · numbers · sentences |
 | English | UK keyboard (QWERTY) | as above, with British spelling and words |
+| Spanish **(beta)** | Spanish keyboard (QWERTY, Spain) | F J · D K · S L · A Ñ · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z - · á é í ó ú · capitals · ¡ ! ¿ ? : · numbers · sentences |
+| Polish **(beta)** | Polish keyboard (programmer layout) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z · ą ę ó · ł ń ś · ć ż ź · capitals · ! ? : · numbers · sentences |
 
 Language and keyboard are chosen separately and saved per profile. The language sets the texts, practice words and sentences; the keyboard sets the layout of the on-screen keyboard. On first start the app suggests both from the browser language (for example `en-GB` → UK keyboard). Learning progress is kept separately per course (language + keyboard); XP, levels, badges and game records count for all courses.
 
 The on-screen keyboard also shows characters that need **AltGr** (such as @ and € on the German keyboard) and guides through both steps of a **dead key** (first ¨, then A gives Ä). The Swiss and the UK keyboard have not yet been tried on physical keyboards – feedback is welcome.
 
+**Beta languages:** Spanish and Polish are new. The interface, words and sentences are **AI-generated**; nobody with that mother tongue has checked them yet, and the keyboards have not been tried on physical hardware; the app therefore marks both languages as “Beta”. In Spanish the accents are typed with the dead key ´, in Polish the letters ą ć ę ł ń ó ś ź ż with AltGr. For Spanish there is only the keyboard from Spain so far, not the Latin American one. Reviews are explicitly welcome: if you find a mistake or would like to check a language, please open an [issue](https://github.com/smolo-de/TastaturTrainer/issues) (see [CONTRIBUTING](CONTRIBUTING.md#reviewing-a-beta-language)).
+
 More languages and keyboards: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What is inside
 
-- **Learning path:** 20 lessons in 4 worlds (island, enchanted forest, crystal cave, dragon castle); 21 on the Swiss keyboard.
+- **Learning path:** 20 lessons in 4 worlds (island, enchanted forest, crystal cave, dragon castle); 21 on the Swiss keyboard, 22 in the Polish course.
   - Each lesson starts with an explanation: which keys are new and which finger presses them. Keyboard and hands show it in colour, and the new keys can be tried right away.
   - Then come **3 rounds**: new keys → letter mix → real words or sentences.
   - Only keys that have already been learned appear.
@@ -82,7 +86,7 @@ Plain HTML, CSS and JavaScript, without dependencies. The tools need Node.js 22 
 
 ```bash
 npm run check   # syntax, translations, keyboards, course content, security tests of the data validation
-npm run e2e     # browser test with headless Chrome/Edge (both languages, Swiss keyboard, CSP, XSS)
+npm run e2e     # browser test with headless Chrome/Edge (all languages, Swiss keyboard, CSP, XSS)
 npm run test:server  # home server: API, served files, data, storage redirect
 npm run serve        # start the home server locally: http://127.0.0.1:8080, data in ./data
 npm run build      # dist/TastaturTrainer-<version>.zip + SHA-256 and dist/site (GitHub Pages)
@@ -94,9 +98,9 @@ npm run test:exe   # build the EXE and test it on its own in an empty folder
 |---|---|
 | `index.html` | entry point and Content Security Policy |
 | `js/i18n.js` | brings language, keyboard and course together; derives courses |
-| `js/locales/de.js`, `js/locales/en.js` | interface texts and default course per language |
+| `js/locales/de.js`, `en.js`, `es.js`, `pl.js` | interface texts and default course per language |
 | `js/locales/de-ch.js`, `js/locales/en-gb.js` | derived courses for further keyboards |
-| `js/layouts.js` | keyboard layouts (Germany, Switzerland, US, UK) with AltGr and dead keys |
+| `js/layouts.js` | keyboard layouts (Germany, Switzerland, US, UK, Spain, Poland) with AltGr and dead keys |
 | `js/gen.js` | generates the practice texts |
 | `js/typing.js`, `js/keyboard.js` | typing engine, on-screen keyboard and hands |
 | `js/progress.js`, `js/store.js` | stars, XP, badges; storage with schema validation |

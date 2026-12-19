@@ -6,12 +6,13 @@
   const ANYLETTER = /^\p{L}$/u;
   const VOW = { has: (c) => 'aeiou'.includes(c.normalize('NFD')[0]) };
   const PUNCT = new Set([',', '.', '-', ';', "'", '/']);
+  const OPENING = new Set(['¡', '¿']); // stehen vor dem Wort (Spanisch)
   const WORDCHARS = /^\p{Ll}+$/u;
   const rnd = (n) => Math.floor(Math.random() * n);
   const pick = (a) => a[rnd(a.length)];
   const randInt = (a, b) => a + rnd(b - a + 1);
   const isUpper = (w) => w[0] !== w[0].toLowerCase();
-  const BLOCK = /geil|sex|fick|arsch|kack|scheis|scheiß|hure|fotz|piss|nazi|nutt|wix|titt|penis|furz|doof|blöd|dumm|idiot|kotz|shit|fuck|damn|crap|dick|cock|cunt|bitch|slut|whore|nigg|fag|butt|kill|stupid|hate/;
+  const BLOCK = /geil|sex|fick|arsch|kack|scheis|scheiß|hure|fotz|piss|nazi|nutt|wix|titt|penis|furz|doof|blöd|dumm|idiot|kotz|shit|fuck|damn|crap|dick|cock|cunt|bitch|slut|whore|nigg|fag|butt|kill|stupid|hate|puta|puto|mierd|caca|culo|pedo|tont|coño|joder|jodid|polla|teta|pene|verga|kurw|dup[aeyo]|gówn|gown|chuj|huj|pizd|jeb|kup[aeyo]|siku|cip|fiut|głup|glup|debil/;
 
   /* Gruppen aneinanderreihen, bis die Ziellänge erreicht ist (ohne direkte Wiederholung) */
   function fill(target, producer) {
@@ -67,11 +68,13 @@
     canType(str, al) {
       for (const c of str) {
         if (al.set.has(c)) continue;
-        /* Großbuchstabe = Umschalt + gelernter Buchstabe. Braucht er eine Tottaste (Ä auf der Schweizer Tastatur),
-         * gilt das nicht: Dann muss ihn eine Lektion ausdrücklich einführen. */
+        /* Großbuchstabe = Umschalt + gelernter Buchstabe. Braucht nur der Großbuchstabe eine Tottaste (Ä auf der
+         * Schweizer Tastatur, ä liegt dort direkt), gilt das nicht: Dann muss ihn eine Lektion ausdrücklich einführen. */
         const lc = c.toLowerCase();
         const m = BT.CHAR_MAP[c];
-        if (lc !== c && al.shift && al.set.has(lc) && !(m && m.dead)) continue;
+        const ml = BT.CHAR_MAP[lc];
+        const sameDead = m && m.dead && ml && ml.dead && ml.dead.ch === m.dead.ch; // Á wie á: die Tottaste ist schon bekannt
+        if (lc !== c && al.shift && al.set.has(lc) && (!(m && m.dead) || sameDead)) continue;
         return false;
       }
       return true;
@@ -207,15 +210,17 @@
 
     punctDrill(al, keys, target) {
       const short = G.wordsFor(al).filter((w) => !isUpper(w) && w.length <= 4);
-      return fill(target, () => pick(short) + pick(keys));
+      return fill(target, () => { const key = pick(keys); return OPENING.has(key) ? key + pick(short) : pick(short) + key; });
     },
 
     punctWords(target) {
       const I = BT.INTERJECTIONS;
+      /* Zeichen vor und nach dem Ausruf bzw. der Frage; Standard „Hallo!“, Spanisch „¡Hola!“ (course.marks) */
+      const M = Object.assign({ excl: ['', '!'], quest: ['', '?'] }, BT.course && BT.course.marks);
       return fill(target, () => {
         const r = Math.random();
-        if (r < 0.4) return pick(I.excl) + '!';
-        if (r < 0.8) return pick(I.quest) + '?';
+        if (r < 0.4) return M.excl[0] + pick(I.excl) + M.excl[1];
+        if (r < 0.8) return M.quest[0] + pick(I.quest) + M.quest[1];
         return pick(I.colon) + ':';
       });
     },
@@ -249,7 +254,7 @@
           return [
             { label: t('punct'), text: G.punctDrill(al, L.keys, len(0)) },
             { label: t('exclaim'), text: G.punctWords(len(1)) },
-            { label: t('sentences'), text: G.sentences(al, len(2), (s) => /[!?:]/.test(s)) },
+            { label: t('sentences'), text: G.sentences(al, len(2), (s) => /[!?:¡¿]/.test(s)) },
           ];
         case 'numbers':
           return [
