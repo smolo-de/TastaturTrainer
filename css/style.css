@@ -224,7 +224,8 @@ div.brand { cursor: default; }
 .stars i.on { color: var(--star); text-shadow: 0 1px 0 rgba(0,0,0,.08); }
 
 /* ---------- Sprachwahl ---------- */
-.lang-row { display: flex; justify-content: flex-end; }
+.lang-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.card-sub { font-size: 1rem; margin: 1em 0 0; }
 .lang-switch button { font-size: .95rem; }
 .lang-choices { display: grid; gap: 10px; margin-top: 10px; }
 .lang-choice {
@@ -380,6 +381,8 @@ div.brand { cursor: default; }
 .finger-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
 .finger-list.cols { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .finger-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.finger-list li.long { flex-wrap: nowrap; align-items: flex-start; }
+.finger-list li.long .kcap { flex: none; }
 .intro-visual { display: flex; gap: 20px; align-items: flex-end; justify-content: center; flex-wrap: wrap; }
 .intro-kb { flex: 1 1 560px; max-width: 820px; }
 .intro-hands { flex: 0 0 260px; }
@@ -409,6 +412,7 @@ div.brand { cursor: default; }
   transition: transform .08s ease, background .15s ease, opacity .2s ease;
 }
 .key .k-top { font-size: .68em; opacity: .55; margin-bottom: .12em; }
+.key .k-alt { position: absolute; right: .28em; bottom: .2em; font-size: .56em; font-weight: 600; opacity: .5; }
 .key .k-mod { font-size: .78em; font-weight: 600; opacity: .7; }
 .key.seg1 { border-bottom-left-radius: 0; border-bottom-right-radius: 0; height: calc(var(--kh) + var(--g)); margin-bottom: calc(-1 * var(--g)); box-shadow: none; }
 .key.seg2 { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: calc(-1 * var(--g)); height: calc(var(--kh) + var(--g)); }

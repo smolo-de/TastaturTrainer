@@ -1,10 +1,11 @@
 'use strict';
-/* TastaturTrainer – English (US keyboard, QWERTY) */
+/* TastaturTrainer – English: interface and course for the US keyboard (QWERTY).
+ * More courses for this language live in their own files (en-gb.js). */
 (function (BT) {
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   BT.I18N.en = {
-    meta: { code: 'en', name: 'English', flag: 'EN', locale: 'en-US', layout: 'us', keyboard: 'US keyboard (QWERTY)', keepCase: true },
+    meta: { code: 'en', name: 'English', flag: 'EN', locale: 'en-US', keepCase: true },
 
     ui: {
       app: { title: 'TastaturTrainer – Touch Typing Adventure', mascot: 'Professor Hoot' },
@@ -49,6 +50,7 @@
         newProfileSub: 'One for each child',
         privacy: 'All data stays on this computer. Nothing is sent to the internet.',
         language: 'Language',
+        keyboard: 'Keyboard',
       },
       profile: {
         title: 'New profile', name: "What's your name?", namePh: 'Your name', animal: 'Choose your animal:',
@@ -103,6 +105,10 @@
       finger: {
         with: 'with your {f}',
         shiftHint: 'hold ⇧ {ws}, press {key} {wf}',
+        altHint: 'hold {altgr} {wa}, press {key} {wf}',
+        altShiftHint: 'hold {altgr} {wa} and ⇧ {ws}, press {key} {wf}',
+        deadHint: 'first {first} – nothing appears yet – then {then}',
+        deadNow: 'now the letter: {then}',
       },
       key: { space: 'Space' },
       hands: { left: 'left', right: 'right' },
@@ -181,7 +187,8 @@
         profile: '👤 Profile', name: 'Name', animal: 'Animal', animalDesc: 'You get more animals at higher levels.', change: 'Change',
         switch: 'Switch profile', profiles: '👥 Profiles',
         language: '🌍 Language & keyboard',
-        languageDesc: 'Sets the texts, the practice words and the keyboard layout. Learning progress is saved separately for each language.',
+        languageDesc: 'Sets the texts, the practice words and the keyboard layout. Learning progress is saved separately for each language and keyboard.',
+        keyboard: 'Keyboard',
         sound: '🔊 Sound', sounds: 'Sound effects', soundsDesc: 'Sounds for successes, mistakes and games',
         keySound: 'Typing click', keySoundDesc: 'A soft click for every correct keystroke',
         display: '🖥️ Display', showKeyboard: 'Show on-screen keyboard', showKeyboardDesc: 'Hidden = pro mode with +25 % XP',
@@ -350,7 +357,9 @@
         <p>Put your fingers in the home position and type the letters one after the other. Press the space bar with your thumb.</p>` },
     ],
 
-    course: {
+    /* Kurse: einer je Tastatur, der erste ist der Standard. `id` ist der Schlüssel im Speicherstand (nie ändern). */
+    courses: [{
+      id: 'us', layout: 'us', keyboard: 'US keyboard (QWERTY)', regions: ['US', 'CA', 'AU', 'NZ'],
       worlds: [
         { id: 0, name: 'Home Row Island', icon: '🏝️', color: '#18b6a0', desc: 'This is where your fingers live: the home row.' },
         { id: 1, name: 'Enchanted Forest', icon: '🌳', color: '#3fa34d', desc: 'Your fingers climb up.' },
@@ -490,6 +499,6 @@ Lucy`.trim().split(/\s+/),
         quest: ['Who', 'How', 'What', 'Where', 'Why', 'When', 'Really', 'Ready', 'Yes', 'No', 'Okay'],
         colon: ['Note', 'Tip', 'Question', 'Answer', 'Name', 'Place', 'Date'],
       },
-    },
+    }],
   };
 })(window.BT);

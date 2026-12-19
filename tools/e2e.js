@@ -8,7 +8,8 @@
  * Spielt für jede Sprache durch: Profil anlegen, Anleitung, Lektion 1 (3 Runden mit Tippfehlern),
  * Spiele, Rennen, Statistik, Erfolge, Einstellungen. Bricht ab bei JS-Fehlern, Konsolen-Fehlern/
  * -Warnungen (auch fehlende Übersetzungen) und CSP-Verstößen. Prüft außerdem, dass ein
- * manipulierter Speicherstand kein HTML/JS einschleusen kann.
+ * manipulierter Speicherstand kein HTML/JS einschleusen kann. Dazu: zweite Tastatur einer Sprache
+ * (Schweiz) mit Tottasten und AltGr.
  * Benötigt Node 22+ (eingebautes fetch und WebSocket).
  */
 'use strict';
@@ -209,6 +210,82 @@ const check = (cond, msg) => { if (!cond) problems.push('ASSERT ' + msg); };
     await go('trainRun', 'words');
     await shot(`${lang}-training-run`);
   }
+
+  /* Zweite Tastatur einer Sprache: Schweizer Tastatur – eigener Kurs, große Umlaute über die Tottaste ¨.
+   * Getippt wird wie auf einer echten Tastatur: erst „Dead“ mit der physischen Taste, dann nur der Buchstabe. */
+  const typeKeys = async (txt) => {
+    for (const ch of txt) {
+      const d = await ev(`(() => { const m = BT.CHAR_MAP[${JSON.stringify(ch)}]; return m && m.dead ? { code: m.dead.key.phys, shift: m.dead.shift, from: m.from } : null; })()`);
+      if (d) {
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Dead', code: d.code, modifiers: d.shift ? 8 : 0 });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Dead', code: d.code });
+        await sleep(40);
+        await key(d.from);
+      } else await key(ch);
+      await sleep(50);
+    }
+  };
+  await reset();
+  await ev(`BT.App.closeModal(); document.querySelector('[data-lang="de"]').click()`);
+  await sleep(300);
+  check(await ev("document.querySelectorAll('.kb-switch [data-layout]').length") === 2, 'ch: Tastatur-Auswahl auf der Startseite');
+  await ev(`document.querySelector('[data-layout="chde"]').click()`);
+  await sleep(300);
+  check(await ev('BT.LAYOUT_ID') === 'chde' && await ev('BT.COURSE_ID') === 'dech', 'ch: Schweizer Tastatur und Kurs aktiv');
+  check(await ev('document.documentElement.lang') === 'de-CH', 'ch: html lang');
+  check(await ev("document.querySelector('.kb-switch .on').dataset.layout") === 'chde', 'ch: Auswahl markiert');
+  await shot('ch-profiles');
+  await ev("BT.App.newProfileModal(); document.querySelector('#np-name').value='Heidi'; document.querySelector('#np-ok').click()");
+  await sleep(700);
+  await ev('BT.App.closeModal()');
+  check(await ev('BT.Store.profile.settings.layout') === 'chde', 'ch: Profil merkt sich die Tastatur');
+  check(!(await ev("document.querySelector('#main').textContent.includes('ß')")), 'ch: Startseite ohne ß');
+  await ev('BT.Store.profile.settings.unlockAll = true; BT.Store.save()');
+  const capsIdx = await ev("BT.LESSONS.findIndex((L) => L.id === 'caps-umlauts')");
+  check(capsIdx > 0, 'ch: Lektion für große Umlaute vorhanden');
+  await go('lessonIntro', capsIdx);
+  await shot('ch-caps-umlauts-intro');
+  await enter();
+  await sleep(500);
+  for (let r = 0; r < 3; r++) {
+    const tx = await text();
+    if (r === 0) {
+      check(/[ÄÖÜ]/.test(tx), 'ch: Übung enthält große Umlaute');
+      const i = tx.search(/[ÄÖÜ]/);
+      await typeKeys(tx.slice(0, i));
+      check(await ev("document.querySelector('.tv-kb .key.target').textContent.includes('¨')"), 'ch: zuerst leuchtet die Tottaste ¨');
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Dead', code: 'BracketRight' });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Dead', code: 'BracketRight' });
+      await sleep(80);
+      check(await ev(`[...document.querySelectorAll('.tv-kb .key.target')].some((el) => el.textContent.trim() === ${JSON.stringify({ Ä: 'A', Ö: 'O', Ü: 'U' }[tx[i]])})`), 'ch: nach der Tottaste leuchtet der Buchstabe');
+      await shot('ch-caps-umlauts-dead-pressed');
+      await key({ Ä: 'A', Ö: 'O', Ü: 'U' }[tx[i]]);
+      await sleep(50);
+      await typeKeys(tx.slice(i + 1));
+    } else await typeKeys(tx);
+    await sleep(1000);
+    if (r < 2) { await enter(); await sleep(500); }
+  }
+  await sleep(1500);
+  check(await ev('BT.App.current') === 'lessonResult', 'ch: Ergebnisseite');
+  check(await ev("(BT.Store.profile.lessons['dech:caps-umlauts'] || {}).stars") >= 1, 'ch: Lektion mit Tottasten bestanden und pro Kurs gespeichert');
+  check(await ev("(BT.Store.profile.keyStats['Ä'] || BT.Store.profile.keyStats['Ö'] || BT.Store.profile.keyStats['Ü'] || {}).h") >= 1, 'ch: Statistik zählt das zusammengesetzte Zeichen');
+  await go('stats');
+  await shot('ch-stats');
+  await go('settings');
+  check(await ev("document.querySelectorAll('.settings [data-layout]').length") === 2, 'ch: Tastatur-Auswahl in den Einstellungen');
+  await shot('ch-settings');
+  await ev(`document.querySelector('.settings [data-layout="qwertz"]').click()`);
+  await sleep(300);
+  check(await ev('BT.Store.profile.settings.layout') === 'qwertz' && await ev('BT.COURSE_ID') === 'qwertz', 'ch: zurück zur deutschen Tastatur');
+  check(await ev('BT.Progress.stars(BT.Store.profile, 0)') === 0 && await ev("!!BT.Store.profile.lessons['dech:caps-umlauts']"), 'ch: Fortschritt bleibt je Tastatur getrennt erhalten');
+  /* AltGr wie unter Windows (Strg+Alt): @ ist ein Zeichen, kein Tastenkürzel */
+  await go('lessonIntro', 0);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: '@', code: 'KeyQ', modifiers: 3, text: '@' });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: '@', code: 'KeyQ', modifiers: 3 });
+  await sleep(200);
+  check(await ev("document.querySelector('.try-line').textContent.includes('@')"), 'de: AltGr+Q wird als @ erkannt');
+  await shot('de-altgr');
 
   /* Zurücksetzen-Button oben: Elternaufgabe lösen, dann „Alles löschen“ */
   const solveGate = async () => {

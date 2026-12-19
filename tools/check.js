@@ -6,8 +6,9 @@
  * 1. Syntax aller JS-Dateien
  * 2. Übersetzungen: gleiche Schlüssel, Platzhalter und Strukturen in allen Sprachen
  * 3. Alle im Code verwendeten t('…')-Schlüssel existieren
- * 4. Kurse: jedes Wort/jeder Satz ist auf dem Layout tippbar, jede Runde nutzt nur gelernte Tasten
- * 5. Sicherheit: Speicherstände/Importe werden bereinigt (XSS-Versuche, Riesenzahlen, unbekannte Felder)
+ * 4. Tastaturen: Aufbau, AltGr, Tottasten, Eingabe; Sprache und Tastatur raten
+ * 5. Kurse (jede Sprache auf jeder ihrer Tastaturen): jedes Wort/jeder Satz ist tippbar, jede Runde nutzt nur gelernte Tasten
+ * 6. Sicherheit: Speicherstände/Importe werden bereinigt (XSS-Versuche, Riesenzahlen, unbekannte Felder)
  */
 'use strict';
 const fs = require('fs');
@@ -107,12 +108,16 @@ for (const other of others) {
   compare(A.achievements, B.achievements, 'achievements');
   ok(A.guide.length === B.guide.length, `guide: ${A.guide.length} ≠ ${B.guide.length} Seiten`);
   A.guide.forEach((g, i) => ok(placeholders(g.body) === placeholders(B.guide[i].body), `guide[${i}]: Platzhalter unterschiedlich`));
-  ok(A.course.lessons.length === B.course.lessons.length, 'Kurse haben unterschiedlich viele Lektionen');
-  ok(A.course.worlds.length === B.course.worlds.length, 'Kurse haben unterschiedlich viele Welten');
 }
 for (const l of langs) {
   const P = BT.I18N[l];
-  ok(BT.LAYOUTS[P.meta.layout], `${l}: unbekanntes Layout ${P.meta.layout}`);
+  ok(Array.isArray(P.courses) && P.courses.length >= 1, `${l}: mindestens ein Kurs`);
+  (P.courses || []).forEach((c) => {
+    ok(BT.LAYOUTS[c.layout], `${l}: Kurs ${c.id} nennt unbekanntes Layout ${c.layout}`);
+    ok(/^[a-z]{2,8}$/.test(c.id), `${l}: Kurs-ID '${c.id}' muss aus 2–8 Kleinbuchstaben bestehen (Schlüssel im Speicherstand)`);
+    ok(typeof c.keyboard === 'string' && c.keyboard.trim(), `${l}: Kurs ${c.id} braucht einen Tastatur-Namen`);
+    ok(P.courses.filter((x) => x.layout === c.layout).length === 1, `${l}: zwei Kurse für das Layout ${c.layout}`);
+  });
   BT.ACHIEVEMENTS.forEach((a) => ok(P.achievements[a.id], `${l}: Abzeichen-Text für ${a.id} fehlt`));
   BT.RACERS.forEach((r) => ok(P.racers[r.id], `${l}: Name für ${r.id} fehlt`));
   BT.GAMES.forEach((g) => ok(Array.isArray(P.ui.games[g.id]), `${l}: Spieltext für ${g.id} fehlt`));
@@ -137,44 +142,154 @@ const dyn = ['training.weak', 'training.words', 'training.home', 'training.sente
 for (const key of dyn) for (const l of langs) ok(get(BT.I18N[l].ui, key) !== undefined, `${l}: Schlüssel '${key}' fehlt`);
 console.log(`  ${used.size + dyn.length} Schlüssel geprüft`);
 
+const allCourses = langs.flatMap((l) => BT.I18N[l].courses.map((c) => ({ l, c })));
+ok(new Set(allCourses.map((x) => x.c.id)).size === allCourses.length, 'Kurs-IDs sind über alle Sprachen eindeutig');
+ok(BT.I18N.de.courses[0].id === 'qwertz' && BT.I18N.en.courses[0].id === 'us', 'Bestehende Kurs-IDs bleiben (sonst geht Fortschritt verloren)');
+
+section('Tastaturen: Aufbau, AltGr, Tottasten');
+BT.setLang('de');
+for (const id of Object.keys(BT.LAYOUTS)) {
+  BT.useLayout(id);
+  const keys = BT.KEYBOARD.flat();
+  BT.KEYBOARD.forEach((row, r) => {
+    const w = row.reduce((n, k) => n + (k.w || 1), 0);
+    ok(Math.abs(w - 15) < 1e-9, `${id}: Reihe ${r + 1} ist ${w} statt 15 Tasten breit`);
+  });
+  const chars = keys.filter((k) => !k.special);
+  chars.forEach((k) => {
+    ok(BT.FINGERS[k.finger], `${id}: Taste '${k.base}' hat keinen gültigen Finger`);
+    ok(k.phys, `${id}: Taste '${k.base}' hat keine physische Position`);
+    ok(k.base && k.shift, `${id}: Taste '${k.base}' braucht ein Zeichen für normal und Umschalt`);
+  });
+  ok(new Set(chars.map((k) => k.phys)).size === chars.length, `${id}: physische Positionen doppelt`);
+  ok(new Set(keys.map((k) => k.id)).size === keys.filter((k) => k.id !== 'Enter').length + (keys.some((k) => k.id === 'Enter') ? 1 : 0), `${id}: Tasten-IDs doppelt`);
+  Object.entries(BT.HOME).forEach(([f, ch]) => ok(BT.CHAR_MAP[ch] && BT.CHAR_MAP[ch].key.finger === f && !BT.CHAR_MAP[ch].shift, `${id}: Grundstellung ${f} = '${ch}' passt nicht`));
+  ok(BT.CHAR_MAP.f && BT.CHAR_MAP.j, `${id}: F und J fehlen`);
+  [...(BT.LAYOUTS[id].dead || '')].forEach((d) => {
+    ok(BT.DEAD_KEYS[d], `${id}: Tottaste '${d}' liegt auf keiner Taste`);
+    ok(BT.COMPOSE[d], `${id}: für die Tottaste '${d}' gibt es keine Zeichentabelle`);
+    ok(BT.stepsFor(d).length === 2 && BT.stepsFor(d)[1].key.id === 'Space', `${id}: '${d}' allein = Tottaste + Leertaste`);
+  });
+  Object.entries(BT.CHAR_MAP).forEach(([ch, m]) => {
+    ok([...ch].length === 1, `${id}: '${ch}' ist nicht genau ein Zeichen`);
+    ok(BT.fingersFor(ch).every((f) => BT.FINGERS[f]), `${id}: Finger für '${ch}'`);
+    ok(typeof BT.fingerText(ch) === 'string' && BT.hintHtml(ch).length > 0, `${id}: Hinweis für '${ch}'`);
+  });
+}
+const lv = (ch) => { const m = BT.CHAR_MAP[ch]; return m ? `${m.dead ? m.dead.ch + '+' : ''}${m.alt ? 'AltGr+' : ''}${m.shift ? 'Shift+' : ''}${m.key.base}` : null; };
+BT.useLayout('qwertz');
+ok(lv('@') === 'AltGr+q' && lv('€') === 'AltGr+e' && lv('{') === 'AltGr+7' && lv('\\') === 'AltGr+ß', 'QWERTZ: AltGr-Zeichen @ € { \\');
+ok(lv('é') === '´+e' && lv('È') === '`+Shift+e' && lv('â') === '^+a', 'QWERTZ: Akzente über Tottasten');
+ok(lv('Ä') === 'Shift+ä' && lv('ß') === 'ß', 'QWERTZ: Umlaute und ß direkt');
+ok(BT.stepKeyIds(BT.CHAR_MAP['@']).includes('AltRight') && BT.fingersFor('@').includes('RT'), 'QWERTZ: @ zeigt AltGr und den rechten Daumen');
+BT.useLayout('chde');
+ok(lv('ü') === 'ü' && lv('è') === 'Shift+ü' && lv('é') === 'Shift+ö' && lv('à') === 'Shift+ä', 'Schweiz: ü/è, ö/é, ä/à');
+ok(lv('Ä') === '¨+Shift+a' && lv('Ö') === '¨+Shift+o' && lv('Ü') === '¨+Shift+u', 'Schweiz: große Umlaute über die Tottaste ¨');
+ok(!BT.CHAR_MAP['ß'] && lv('@') === 'AltGr+2' && lv('!') === 'Shift+¨' && lv('?') === "Shift+'", 'Schweiz: kein ß, @ ! ?');
+BT.useLayout('uk');
+ok(lv('"') === 'Shift+2' && lv('@') === "Shift+'" && lv('£') === 'Shift+3' && lv('€') === 'AltGr+4' && lv('#') === '#', 'UK: " @ £ € #');
+BT.useLayout('us');
+ok(lv('@') === 'Shift+2' && lv('"') === "Shift+'" && Object.keys(BT.DEAD_KEYS).length === 0, 'US: @ " und keine Tottasten');
+
+section('Eingabe: AltGr und Tottasten');
+const ev = (key, o = {}) => Object.assign({ key, code: '', shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+  getModifierState: (m) => m === 'AltGraph' && !!o.altGraph }, o);
+const type = (...events) => { BT.clearDead(); return events.map((e) => BT.keyChar(e)); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+BT.useLayout('qwertz');
+ok(same(type(ev('a'), ev('A', { shiftKey: true })), ['a', 'A']), 'Buchstaben');
+ok(same(type(ev('s', { ctrlKey: true }), ev('f', { altKey: true }), ev('v', { metaKey: true })), [null, null, null]), 'Strg-, Alt- und Befehls-Kürzel werden ignoriert');
+ok(same(type(ev('@', { ctrlKey: true, altKey: true })), ['@']), 'AltGr unter Windows (Strg+Alt)');
+ok(same(type(ev('@', { altGraph: true })), ['@']), 'AltGr unter Linux (AltGraph)');
+ok(same(type(ev('Dead', { code: 'Equal' }), ev('é')), [null, 'é']), 'Tottaste: Browser liefert das fertige Zeichen');
+ok(same(type(ev('Dead', { code: 'Equal' }), ev('e')), [null, 'é']), 'Tottaste: Browser liefert nur den Buchstaben');
+ok(same(type(ev('Dead', { code: 'Equal', shiftKey: true }), ev('Shift', { shiftKey: true }), ev('A', { shiftKey: true })), [null, null, 'À']), 'Tottaste mit Umschalt, Umschalt dazwischen');
+ok(same(type(ev('Dead', { code: 'Backquote' }), ev(' ')), [null, '^']), 'Tottaste + Leertaste = Akzent');
+ok(same(type(ev('Dead', { code: 'Backquote' }), ev('x'), ev('x')), [null, 'x', 'x']), 'Tottaste + unpassender Buchstabe');
+ok(same(type(ev('´'), ev('e')), [null, 'é']), 'System ohne Tottasten: Akzent als eigenes Zeichen wird trotzdem zusammengesetzt');
+ok(same(type(ev('Dead', { code: 'Nirgendwo' }), ev('ô')), [null, 'ô']), 'Unbekannte Tottaste: das Zeichen des Browsers gilt');
+BT.useLayout('chde');
+ok(same(type(ev('Dead', { code: 'BracketRight' }), ev('A', { shiftKey: true })), [null, 'Ä']), 'Schweiz: ¨ + A = Ä');
+ok(same(type(ev('Dead', { code: 'Minus', altGraph: true }), ev('e')), [null, 'é']), 'Schweiz: Tottaste auf der AltGr-Ebene (´)');
+BT.useLayout('us');
+ok(same(type(ev('`'), ev('^', { shiftKey: true }), ev('e')), ['`', '^', 'e']), 'US: Akzent-Zeichen sind normale Tasten');
+BT.clearDead();
+
+section('Sprache und Tastatur raten');
+const guess = (langList) => { ctx.navigator = { languages: langList, language: langList[0] }; const l = BT.guessLang(); return l + '/' + BT.guessLayout(l); };
+ok(guess(['de-DE']) === 'de/qwertz' && guess(['de-AT', 'de']) === 'de/qwertz' && guess(['de']) === 'de/qwertz', 'Deutsch -> deutsche Tastatur');
+ok(guess(['de-CH', 'de']) === 'de/chde' && guess(['de-LI']) === 'de/chde', 'Deutsch (Schweiz) -> Schweizer Tastatur');
+ok(guess(['en-US']) === 'en/us' && guess(['en-AU']) === 'en/us' && guess(['en']) === 'en/us', 'Englisch -> US-Tastatur');
+ok(guess(['en-GB', 'en']) === 'en/uk' && guess(['en-IE']) === 'en/uk', 'Englisch (UK) -> UK-Tastatur');
+ok(guess(['fr-CH', 'de-CH']) === 'de/chde' && guess(['ja-JP', 'en-GB']) === 'en/uk', 'Unbekannte erste Sprache: die nächste bekannte zählt');
+ok(guess(['xx']) === 'de/qwertz' && guess([]) === 'de/qwertz', 'Nichts Bekanntes: Standard');
+ctx.navigator = { language: 'de-DE' };
+
 section('Kurse und Übungstexte');
-const LETTER = /^[a-zäöüß]$/;
-for (const l of langs) {
-  BT.setLang(l);
+const LETTER = /^\p{Ll}$/u;
+for (const { l, c } of allCourses) {
+  BT.setLang(l, c.layout);
   const label = `${l}/${BT.COURSE_ID}`;
+  ok(BT.course === c && BT.LAYOUT_ID === c.layout, `${label}: setLang wählt den Kurs zur Tastatur`);
   const lessons = BT.LESSONS;
   const ids = new Set();
   lessons.forEach((L, i) => {
     ok(/^[a-z0-9-]{1,20}$/.test(L.id) && !ids.has(L.id), `${label}: Lektion ${i + 1} hat ungültige/doppelte ID '${L.id}'`);
     ids.add(L.id);
     ok(BT.WORLDS[L.world], `${label}: Lektion ${i + 1} gehört zu keiner Welt`);
+    ok(L.title && L.intro && L.tip, `${label}: Lektion ${i + 1} braucht Titel, Einführung und Tipp`);
     L.keys.forEach((k) => ok(BT.CHAR_MAP[k], `${label}: Taste '${k}' aus Lektion ${i + 1} gibt es auf dem Layout nicht`));
   });
+  ok(lessons.length && lessons[0].world === 0 && BT.Gen.homeIdx() >= 1, `${label}: Die erste Welt ist die Grundreihe`);
+  Object.values(BT.HOME).forEach((ch) => ok(BT.Gen.allowed(BT.Gen.homeIdx()).set.has(ch), `${label}: Grundstellungs-Taste '${ch}' wird in der ersten Welt nicht gelernt`));
   const all = BT.Gen.allowed(lessons.length - 1);
   for (const ch of 'abcdefghijklmnopqrstuvwxyz') ok(all.set.has(ch), `${label}: Buchstabe '${ch}' wird nie gelernt`);
-  [...BT.WORDS, ...BT.SENTENCES, ...BT.NUMBER_SENTENCES].forEach((s) => {
-    for (const c of s) if (!BT.CHAR_MAP[c]) { fail(`${label}: '${s}' enthält '${c}', das es auf dem Layout nicht gibt`); break; }
+  [...BT.WORDS, ...BT.SENTENCES, ...BT.NUMBER_SENTENCES, ...Object.values(BT.INTERJECTIONS).flat()].forEach((s) => {
+    for (const c2 of s) if (!BT.CHAR_MAP[c2]) { fail(`${label}: '${s}' enthält '${c2}', das es auf dem Layout nicht gibt`); break; }
   });
   BT.SENTENCES.forEach((s) => ok(BT.Gen.canType(s, all), `${label}: Satz nach allen Lektionen nicht tippbar: ${s}`));
+  BT.WORDS.forEach((w) => ok(BT.Gen.canType(w, all), `${label}: Wort nach allen Lektionen nicht tippbar: ${w}`));
   let rounds = 0;
   for (let i = 0; i < lessons.length; i++) {
     const al = BT.Gen.allowed(i);
+    const seen = new Set();
     for (let rep = 0; rep < 25; rep++) {
       BT.Gen.lessonTexts(i).forEach((tx, r) => {
         rounds++;
+        for (const ch of tx.text) seen.add(ch);
         if (!BT.Gen.canType(tx.text, al)) fail(`${label} L${i + 1} R${r + 1}: ungelernte Taste in "${tx.text}"`);
         if (tx.text.length < 20) fail(`${label} L${i + 1} R${r + 1}: Text zu kurz "${tx.text}"`);
         if (/^ | $| {2}/.test(tx.text)) fail(`${label} L${i + 1} R${r + 1}: Leerzeichenfehler "${tx.text}"`);
         if (!tx.label || tx.label.includes('.')) fail(`${label} L${i + 1} R${r + 1}: Rundenname fehlt`);
       });
     }
+    lessons[i].keys.forEach((k) => ok(seen.has(k), `${label} L${i + 1}: neue Taste '${k}' kommt in den Übungen nie vor`));
   }
-  const words4 = BT.Gen.wordsFor(BT.Gen.allowed(4)).length;
+  const words4 = BT.Gen.wordsFor(BT.Gen.allowed(BT.Gen.homeIdx())).length;
   ok(words4 >= 10, `${label}: nach der Grundreihe gibt es nur ${words4} echte Wörter`);
-  ok(BT.Gen.rainPool(BT.Gen.allowed(4)).every((w) => /^[a-zäöüß]+$/.test(w)), `${label}: Wort-Regen enthält Sonderzeichen`);
-  ok(BT.Gen.blitzPool(BT.Gen.allowed(0)).every((c) => LETTER.test(c) || /\d/.test(c)), `${label}: Tasten-Blitz-Pool ungültig`);
+  ok(BT.Gen.rainPool(BT.Gen.allowed(BT.Gen.homeIdx())).every((w) => /^\p{Ll}+$/u.test(w)), `${label}: Wort-Regen enthält Sonderzeichen`);
+  ok(BT.Gen.blitzPool(BT.Gen.allowed(0)).every((ch) => LETTER.test(ch) || /\d/.test(ch)), `${label}: Tasten-Blitz-Pool ungültig`);
   console.log(`  ${label}: ${lessons.length} Lektionen, ${BT.WORDS.length} Wörter, ${BT.SENTENCES.length} Sätze, ${rounds} Runden erzeugt`);
 }
+
+section('Abgeleitete Kurse und regionale Schreibweise');
+BT.setLang('de', 'chde');
+const texts = (o) => { const out = []; (function walk(x) { if (typeof x === 'string') out.push(x); else if (typeof x === 'function') { try { walk(x({ n: 2, name: 'x' })); } catch (e) { /* braucht andere Parameter */ } } else if (x && typeof x === 'object') Object.values(x).forEach(walk); })(o); return out; };
+const chTexts = [...texts(BT.locale.ui), ...texts(BT.locale.guide), ...texts(BT.locale.achievements), ...texts(BT.TIPS), ...texts(BT.PRAISE), ...texts(BT.LEVEL_TITLES),
+  ...texts(BT.locale.fingers), ...texts(BT.locale.racers), ...BT.WORDS, ...BT.SENTENCES, ...BT.NUMBER_SENTENCES, ...BT.LESSONS.flatMap((L) => [L.title, L.id === 'umlauts' ? '' : L.intro, L.tip])]; // die Umlaut-Lektion erklärt, dass es kein ß gibt
+const withSz = chTexts.filter((s) => s.includes('ß'));
+ok(chTexts.length > 500 && !withSz.length, 'Schweiz: nirgends ein ß (Oberfläche, Anleitung, Kurs): ' + withSz.slice(0, 3).join(' | ').slice(0, 300));
+ok(BT.WORDS.includes('Strasse') && BT.WORDS.includes('gross') && new Set(BT.WORDS).size === BT.WORDS.length, 'Schweiz: ss-Schreibweise ohne doppelte Wörter');
+ok(BT.LESSONS.some((L) => L.id === 'caps-umlauts') && BT.LESSONS.length === BT.I18N.de.courses[0].lessons.length + 1, 'Schweiz: zusätzliche Lektion für große Umlaute');
+ok(BT.I18N.de.ui.welcome.title === BT.locale.ui.welcome.title && texts(BT.I18N.de.ui).some((s) => s.includes('ß')), 'Das deutsche Sprachpaket selbst bleibt unverändert');
+BT.setLang('de');
+ok(BT.COURSE_ID === 'qwertz' && BT.WORDS.includes('Straße') && BT.locale === BT.I18N.de, 'Deutsch ohne Tastatur-Angabe: Standardkurs mit ß');
+BT.setLang('en', 'uk');
+ok(BT.t('guide.title') !== undefined && texts(BT.locale.guide).some((s) => s.includes('colour')) && !texts(BT.locale.guide).some((s) => /\bcolor\b/.test(s)), 'UK: colour statt color');
+ok(BT.WORDS.includes('grey') && !BT.WORDS.includes('gray') && BT.KEY_NAMES['.'] === 'full stop', 'UK: grey, full stop');
+ok(BT.fmt.int(1234567) === (1234567).toLocaleString('en-GB'), 'Zahlenformat folgt der Region des Kurses');
+BT.setLang('en', 'gibtsnicht');
+ok(BT.COURSE_ID === 'us', 'Unbekannte Tastatur: Standardkurs der Sprache');
 
 section('Sicherheit: Bereinigung von Speicherstand und Import');
 BT.setLang('de');
@@ -192,7 +307,7 @@ const evil = {
       games: { blitz: '9<img>', race: { cheetah: '<svg onload=alert(1)>', hacker: 5 } },
       achievements: { first: 123, fake: 1 },
       history: [{ t: 1, kind: '<x>', zpm: '1e9', acc: 7, label: '<img src=x onerror=alert(1)>' }],
-      settings: { theme: 'red;}</style>', textSize: 'xxl', dailyGoal: '<', lang: 'xx', sound: 'yes' },
+      settings: { theme: 'red;}</style>', textSize: 'xxl', dailyGoal: '<', lang: 'xx', layout: '<img src=x>', sound: 'yes' },
       flags: { guideDone: 'true' },
       extra: { evil: true },
     },
@@ -214,10 +329,13 @@ if (cp) {
   ok(cp.achievements.first === 123 && !('fake' in cp.achievements), 'Nur bekannte Abzeichen');
   ok(cp.history[0].kind === 'lesson' && cp.history[0].zpm <= 3000 && cp.history[0].acc === 1, 'Verlauf wird bereinigt');
   ok(['light', 'dark'].includes(cp.settings.theme) && ['s', 'm', 'l'].includes(cp.settings.textSize) && cp.settings.dailyGoal === 10, 'Einstellungen nur erlaubte Werte');
-  ok(cp.settings.lang === 'de' && cp.settings.sound === true && cp.flags.guideDone === false, 'Sprache/Schalter nur gültige Werte');
+  ok(cp.settings.lang === 'de' && cp.settings.layout === null && cp.settings.sound === true && cp.flags.guideDone === false, 'Sprache/Tastatur/Schalter nur gültige Werte');
   ok(!('extra' in cp), 'Unbekannte Felder werden verworfen');
 }
-ok(clean.lang === null, 'Ungültige globale Sprache wird verworfen');
+ok(clean.lang === null && clean.layout === null, 'Ungültige globale Sprache wird verworfen');
+const withLayout = (lang, layout) => BT.Store.sanitizeData({ lang, layout, profiles: { a: { id: 'playout12', name: 'L', settings: { lang, layout } } } });
+ok(withLayout('de', 'chde').profiles.playout12.settings.layout === 'chde' && withLayout('de', 'chde').layout === 'chde', 'Tastatur der Sprache bleibt erhalten');
+ok(withLayout('de', 'uk').profiles.playout12.settings.layout === null && withLayout('en', 'chde').layout === null, 'Tastatur einer anderen Sprache wird verworfen');
 const realmProto = vm.runInContext('Object.prototype', ctx);
 ok(cp && Object.getPrototypeOf(cp.lessons) === realmProto && !Object.prototype.hasOwnProperty.call(cp.lessons, '__proto__')
   && vm.runInContext('({}).stars === undefined && ({}).polluted === undefined', ctx), 'Kein Prototype-Pollution');
@@ -237,6 +355,28 @@ ok('tastaturtrainer.v1' in store, 'Speichern unter neuem Schlüssel');
 store['tastaturtrainer.v1'] = JSON.stringify({ profiles: {} });
 BT.Store.load();
 ok(!BT.Store.profile, 'Neuer Schlüssel hat Vorrang vor dem alten');
+
+section('Tastatur pro Profil');
+ctx.navigator = { languages: ['de-CH'], language: 'de-CH' };
+store['tastaturtrainer.v1'] = JSON.stringify({ activeId: 'pold12345', lang: 'de', profiles: { a: { id: 'pold12345', name: 'Alt', settings: { lang: 'de' }, lessons: { 'qwertz:fj': { stars: 3 } } } } });
+BT.Store.load();
+ok(BT.Store.currentLayout() === 'qwertz', 'Bestehendes Profil ohne Tastatur behält den Standardkurs – auch in der Schweiz');
+BT.Store.setLang('de', 'chde');
+BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
+ok(BT.Store.profile.settings.layout === 'chde' && BT.COURSE_ID === 'dech' && BT.Progress.stars(BT.Store.profile, 0) === 0, 'Tastatur gewechselt: eigener Kurs, eigener Fortschritt');
+BT.Store.setLang('de', 'qwertz');
+BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
+ok(BT.Progress.stars(BT.Store.profile, 0) === 3, 'Zurückgewechselt: der alte Fortschritt ist noch da');
+BT.Store.setLang('en');
+ok(BT.Store.profile.settings.lang === 'en' && BT.Store.profile.settings.layout === 'us', 'Sprachwechsel ohne Tastatur: Standard der Sprache');
+store['tastaturtrainer.v1'] = JSON.stringify({ profiles: {} });
+BT.Store.load();
+ok(BT.Store.currentLang() === 'de' && BT.Store.currentLayout() === 'chde', 'Ohne Profil: Tastatur nach Browser-Region');
+const fresh = BT.Store.create('Neu', '🐱');
+ok(fresh.settings.lang === 'de' && fresh.settings.layout === BT.LAYOUT_ID, 'Neues Profil übernimmt die angezeigte Tastatur');
+BT.Store.remove(fresh.id);
+ctx.navigator = { language: 'de-DE' };
+BT.setLang('de');
 
 const i18nWarnings = warnings.filter((w) => w.includes('i18n'));
 ok(!i18nWarnings.length, 'Keine fehlenden Übersetzungen zur Laufzeit: ' + i18nWarnings.slice(0, 5).join(' | '));

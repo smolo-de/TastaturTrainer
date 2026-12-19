@@ -1,5 +1,13 @@
 'use strict';
-/* TastaturTrainer – Tastatur-Layouts (deutsch QWERTZ, US-QWERTY) und Finger */
+/* TastaturTrainer – Tastatur-Layouts und Finger
+ *
+ * Ein Layout beschreibt nur die Tastatur – unabhängig von Sprache und Kurs (die stehen in js/locales/*.js):
+ *   home  – Grundstellung (Finger -> Zeichen)
+ *   dead  – Zeichen, die auf diesem Layout Tottasten sind (erst Akzent, dann Buchstabe: ´ + e = é)
+ *   rows  – Tasten: k(normal, mit Umschalt, Finger, { w: Breite, alt: mit AltGr, altShift: mit AltGr+Umschalt })
+ * Beschrieben sind PC-Tastaturen (Windows, Linux). Auf dem Mac liegen die AltGr-Zeichen teils woanders (@ = ⌥ + L);
+ * getippt werden können sie trotzdem, nur der Hinweis zeigt dann die PC-Taste.
+ * Neues Layout: siehe CONTRIBUTING.md */
 (function (BT) {
   /* Fingernamen werden von der Sprachdatei ergänzt (name, dat) */
   BT.FINGERS = {
@@ -9,63 +17,152 @@
     RP: { type: 'pinky', hand: 'R' }, TH: { type: 'thumb', hand: 'B' },
   };
 
-  const k = (base, shift, finger, w) => ({ base, shift, finger, w });
+  const k = (base, shift, finger, x) => Object.assign({ base, shift, finger }, typeof x === 'number' ? { w: x } : x);
   const s = (code, label, w, finger) => ({ code, label, w, finger: finger || null, special: true });
+  const enter1 = () => Object.assign(s('Enter', '↵', 1.5, 'RP'), { seg1: true });
+  const enter2 = () => Object.assign(s('Enter', '', 1.25, 'RP'), { seg2: true });
+  const bottom = (ctrl, altGr) => [s('CtrlLeft', ctrl, 1.5), s('MetaLeft', '⊞', 1.25), s('AltLeft', 'Alt', 1.25), s('Space', '', 6.5, 'TH'),
+    s('AltRight', altGr, 1.25, 'RT'), s('Menu', '☰', 1.25), s('CtrlRight', ctrl, 2)];
+
+  /* Tottaste + Buchstabe = zusammengesetztes Zeichen */
+  BT.COMPOSE = {};
+  Object.entries({
+    '´': 'aá eé ií oó uú yý AÁ EÉ IÍ OÓ UÚ YÝ',
+    '`': 'aà eè iì oò uù AÀ EÈ IÌ OÒ UÙ',
+    '^': 'aâ eê iî oô uû AÂ EÊ IÎ OÔ UÛ',
+    '¨': 'aä eë iï oö uü yÿ AÄ EË IÏ OÖ UÜ',
+    '~': 'aã nñ oõ AÃ NÑ OÕ',
+  }).forEach(([d, list]) => { BT.COMPOSE[d] = {}; list.split(' ').forEach((p) => { BT.COMPOSE[d][p[0]] = p[1]; }); });
 
   BT.LAYOUTS = {
+    /* Deutschland, Österreich (ISO) */
     qwertz: {
       home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: 'ö' },
+      dead: '^´`',
       rows: [
-        [k('^', '°', 'LP'), k('1', '!', 'LP'), k('2', '"', 'LR'), k('3', '§', 'LM'), k('4', '$', 'LI'), k('5', '%', 'LI'), k('6', '&', 'RI'), k('7', '/', 'RI'), k('8', '(', 'RM'), k('9', ')', 'RR'), k('0', '=', 'RP'), k('ß', '?', 'RP'), k('´', '`', 'RP'), s('Backspace', '⌫', 2, 'RP')],
-        [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'), k('w', 'W', 'LR'), k('e', 'E', 'LM'), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('z', 'Z', 'RI'), k('u', 'U', 'RI'), k('i', 'I', 'RM'), k('o', 'O', 'RR'), k('p', 'P', 'RP'), k('ü', 'Ü', 'RP'), k('+', '*', 'RP'), Object.assign(s('Enter', '↵', 1.5, 'RP'), { seg1: true })],
-        [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k('ö', 'Ö', 'RP'), k('ä', 'Ä', 'RP'), k('#', "'", 'RP'), Object.assign(s('Enter', '', 1.25, 'RP'), { seg2: true })],
-        [s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP'), k('y', 'Y', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI'), k(',', ';', 'RM'), k('.', ':', 'RR'), k('-', '_', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
-        [s('CtrlLeft', 'Strg', 1.5), s('MetaLeft', '⊞', 1.25), s('AltLeft', 'Alt', 1.25), s('Space', '', 6.5, 'TH'), s('AltRight', 'Alt Gr', 1.25), s('Menu', '☰', 1.25), s('CtrlRight', 'Strg', 2)],
+        [k('^', '°', 'LP'), k('1', '!', 'LP'), k('2', '"', 'LR', { alt: '²' }), k('3', '§', 'LM', { alt: '³' }), k('4', '$', 'LI'), k('5', '%', 'LI'), k('6', '&', 'RI'), k('7', '/', 'RI', { alt: '{' }), k('8', '(', 'RM', { alt: '[' }), k('9', ')', 'RR', { alt: ']' }), k('0', '=', 'RP', { alt: '}' }), k('ß', '?', 'RP', { alt: '\\' }), k('´', '`', 'RP'), s('Backspace', '⌫', 2, 'RP')],
+        [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP', { alt: '@' }), k('w', 'W', 'LR'), k('e', 'E', 'LM', { alt: '€' }), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('z', 'Z', 'RI'), k('u', 'U', 'RI'), k('i', 'I', 'RM'), k('o', 'O', 'RR'), k('p', 'P', 'RP'), k('ü', 'Ü', 'RP'), k('+', '*', 'RP', { alt: '~' }), enter1()],
+        [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k('ö', 'Ö', 'RP'), k('ä', 'Ä', 'RP'), k('#', "'", 'RP'), enter2()],
+        [s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP', { alt: '|' }), k('y', 'Y', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI', { alt: 'µ' }), k(',', ';', 'RM'), k('.', ':', 'RR'), k('-', '_', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
+        bottom('Strg', 'Alt Gr'),
       ],
     },
+    /* Schweiz, deutsche Belegung (ISO): ü ö ä direkt, große Umlaute über die Tottaste ¨ */
+    chde: {
+      home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: 'ö' },
+      dead: '^`~´¨',
+      rows: [
+        [k('§', '°', 'LP'), k('1', '+', 'LP', { alt: '¦' }), k('2', '"', 'LR', { alt: '@' }), k('3', '*', 'LM', { alt: '#' }), k('4', 'ç', 'LI'), k('5', '%', 'LI'), k('6', '&', 'RI', { alt: '¬' }), k('7', '/', 'RI', { alt: '|' }), k('8', '(', 'RM', { alt: '¢' }), k('9', ')', 'RR'), k('0', '=', 'RP'), k("'", '?', 'RP', { alt: '´' }), k('^', '`', 'RP', { alt: '~' }), s('Backspace', '⌫', 2, 'RP')],
+        [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'), k('w', 'W', 'LR'), k('e', 'E', 'LM', { alt: '€' }), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('z', 'Z', 'RI'), k('u', 'U', 'RI'), k('i', 'I', 'RM'), k('o', 'O', 'RR'), k('p', 'P', 'RP'), k('ü', 'è', 'RP', { alt: '[' }), k('¨', '!', 'RP', { alt: ']' }), enter1()],
+        [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k('ö', 'é', 'RP'), k('ä', 'à', 'RP', { alt: '{' }), k('$', '£', 'RP', { alt: '}' }), enter2()],
+        [s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP', { alt: '\\' }), k('y', 'Y', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI'), k(',', ';', 'RM'), k('.', ':', 'RR'), k('-', '_', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
+        bottom('Ctrl', 'Alt Gr'),
+      ],
+    },
+    /* USA (ANSI) */
     us: {
+      ansi: true,
       home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: ';' },
       rows: [
         [k('`', '~', 'LP'), k('1', '!', 'LP'), k('2', '@', 'LR'), k('3', '#', 'LM'), k('4', '$', 'LI'), k('5', '%', 'LI'), k('6', '^', 'RI'), k('7', '&', 'RI'), k('8', '*', 'RM'), k('9', '(', 'RR'), k('0', ')', 'RP'), k('-', '_', 'RP'), k('=', '+', 'RP'), s('Backspace', '⌫', 2, 'RP')],
         [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'), k('w', 'W', 'LR'), k('e', 'E', 'LM'), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('y', 'Y', 'RI'), k('u', 'U', 'RI'), k('i', 'I', 'RM'), k('o', 'O', 'RR'), k('p', 'P', 'RP'), k('[', '{', 'RP'), k(']', '}', 'RP'), k('\\', '|', 'RP', 1.5)],
         [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k(';', ':', 'RP'), k("'", '"', 'RP'), s('Enter', '↵', 2.25, 'RP')],
         [s('ShiftLeft', '⇧', 2.25, 'LP'), k('z', 'Z', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI'), k(',', '<', 'RM'), k('.', '>', 'RR'), k('/', '?', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
-        [s('CtrlLeft', 'Ctrl', 1.5), s('MetaLeft', '⊞', 1.25), s('AltLeft', 'Alt', 1.25), s('Space', '', 6.5, 'TH'), s('AltRight', 'Alt', 1.25), s('Menu', '☰', 1.25), s('CtrlRight', 'Ctrl', 2)],
+        bottom('Ctrl', 'Alt'),
+      ],
+    },
+    /* Vereinigtes Königreich (ISO) */
+    uk: {
+      home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: ';' },
+      rows: [
+        [k('`', '¬', 'LP', { alt: '¦' }), k('1', '!', 'LP'), k('2', '"', 'LR'), k('3', '£', 'LM'), k('4', '$', 'LI', { alt: '€' }), k('5', '%', 'LI'), k('6', '^', 'RI'), k('7', '&', 'RI'), k('8', '*', 'RM'), k('9', '(', 'RR'), k('0', ')', 'RP'), k('-', '_', 'RP'), k('=', '+', 'RP'), s('Backspace', '⌫', 2, 'RP')],
+        [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'), k('w', 'W', 'LR'), k('e', 'E', 'LM', { alt: 'é', altShift: 'É' }), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('y', 'Y', 'RI'), k('u', 'U', 'RI', { alt: 'ú', altShift: 'Ú' }), k('i', 'I', 'RM', { alt: 'í', altShift: 'Í' }), k('o', 'O', 'RR', { alt: 'ó', altShift: 'Ó' }), k('p', 'P', 'RP'), k('[', '{', 'RP'), k(']', '}', 'RP'), enter1()],
+        [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP', { alt: 'á', altShift: 'Á' }), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k(';', ':', 'RP'), k("'", '@', 'RP'), k('#', '~', 'RP'), enter2()],
+        [s('ShiftLeft', '⇧', 1.25, 'LP'), k('\\', '|', 'LP'), k('z', 'Z', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI'), k(',', '<', 'RM'), k('.', '>', 'RR'), k('/', '?', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
+        bottom('Ctrl', 'Alt Gr'),
       ],
     },
   };
 
-  /* Aktives Layout setzen: KEYBOARD, CHAR_MAP und HOME werden neu aufgebaut */
+  /* Physische Tasten (KeyboardEvent.code) je Reihe – damit erkennt die App, welche Tottaste gedrückt wurde */
+  const D = ['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
+  const Q = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'];
+  const A = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
+  const Z = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
+  const physRows = (ansi) => (ansi ? [D, Q.concat('Backslash'), A, Z] : [D, Q, A.concat('Backslash'), ['IntlBackslash'].concat(Z)]);
+
+  /* Aktives Layout setzen: KEYBOARD, CHAR_MAP, DEAD_KEYS und HOME werden neu aufgebaut.
+   * CHAR_MAP[zeichen] = { key, shift, alt }            – eine Taste (ggf. mit Umschalt und/oder AltGr)
+   *                   = { key, shift, alt, dead, from } – erst die Tottaste `dead`, dann das Zeichen `from` */
   BT.useLayout = (id) => {
     const L = BT.LAYOUTS[id] || BT.LAYOUTS.qwertz;
     BT.LAYOUT_ID = BT.LAYOUTS[id] ? id : 'qwertz';
     BT.KEYBOARD = L.rows;
     BT.HOME = L.home;
-    BT.CHAR_MAP = {};
+    const map = BT.CHAR_MAP = {};
+    const dead = BT.DEAD_KEYS = {};
+    const isDead = (ch) => (L.dead || '').includes(ch);
+    const phys = physRows(L.ansi);
     let space = null;
-    L.rows.forEach((row, r) => row.forEach((key, c) => {
-      key.id = key.code || ('K' + r + '_' + c);
-      if (key.id === 'Space') space = key;
-      if (key.special) return;
-      BT.CHAR_MAP[key.base] = { key, shift: false };
-      BT.CHAR_MAP[key.shift] = { key, shift: true };
-    }));
-    BT.CHAR_MAP[' '] = { key: space, shift: false };
+    const levels = [];
+    L.rows.forEach((row, r) => {
+      let n = 0;
+      row.forEach((key, c) => {
+        key.id = key.code || ('K' + r + '_' + c);
+        if (key.id === 'Space') space = key;
+        if (key.special) return;
+        key.phys = (phys[r] || [])[n++] || null;
+        levels.push([key.base, key, false, false], [key.shift, key, true, false]);
+        if (key.alt) levels.push([key.alt, key, false, true]);
+        if (key.altShift) levels.push([key.altShift, key, true, true]);
+      });
+    });
+    /* einfache Ebenen (normal, Umschalt) haben Vorrang vor AltGr */
+    levels.sort((a, b) => a[3] - b[3]).forEach(([ch, key, shift, alt]) => {
+      if (isDead(ch)) { if (!dead[ch]) dead[ch] = { key, shift, alt, ch }; return; }
+      if (!map[ch]) map[ch] = { key, shift, alt };
+    });
+    map[' '] = { key: space, shift: false, alt: false };
+    Object.values(dead).forEach((d) => {
+      Object.entries(BT.COMPOSE[d.ch] || {}).forEach(([from, to]) => {
+        const m = map[from];
+        if (m && !m.dead && !map[to]) map[to] = { key: m.key, shift: m.shift, alt: m.alt, dead: d, from };
+      });
+    });
+    /* der Akzent allein: Tottaste, dann Leertaste */
+    Object.values(dead).forEach((d) => { if (!map[d.ch]) map[d.ch] = { key: space, shift: false, alt: false, dead: d, from: ' ' }; });
   };
+
+  /* Welche Ebenen einer Taste gibt es? (für die Bildschirmtastatur) */
+  BT.keyChars = (key) => [key.base, key.shift, key.alt, key.altShift].filter(Boolean);
 
   /* Umschalttaste immer mit der anderen Hand */
   BT.shiftFor = (key) => (BT.FINGERS[key.finger].hand === 'L'
     ? { id: 'ShiftRight', finger: 'RP' }
     : { id: 'ShiftLeft', finger: 'LP' });
 
-  BT.fingersFor = (ch) => {
+  /* Tastendrücke für ein Zeichen, in der Reihenfolge des Tippens: meist einer, mit Tottaste zwei */
+  BT.stepsFor = (ch) => {
     const m = BT.CHAR_MAP[ch];
     if (!m) return [];
-    const f = m.key.finger;
+    return m.dead ? [m.dead, m] : [m];
+  };
+  /* IDs der Tasten, die bei einem Tastendruck gleichzeitig gedrückt werden */
+  BT.stepKeyIds = (st) => {
+    const ids = [st.key.id];
+    if (st.shift) ids.push(BT.shiftFor(st.key).id);
+    if (st.alt) ids.push('AltRight');
+    return ids;
+  };
+  BT.stepFingers = (st) => {
+    const f = st.key.finger;
     const list = f === 'TH' ? ['LT', 'RT'] : [f];
-    if (m.shift) list.push(BT.shiftFor(m.key).finger);
+    if (st.shift) list.push(BT.shiftFor(st.key).finger);
+    if (st.alt) list.push('RT');
     return list;
   };
+  /* Alle Finger, die für ein Zeichen gebraucht werden */
+  BT.fingersFor = (ch) => [...new Set(BT.stepsFor(ch).flatMap(BT.stepFingers))];
 
   BT.useLayout('qwertz');
 })(window.BT);

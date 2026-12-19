@@ -95,14 +95,14 @@
     const profiles = {};
     Object.entries(known).forEach(([id, s]) => { profiles[id] = JSON.parse(s); });
     const dev = device();
-    return JSON.stringify({ version: 2, activeId: dev.activeId || null, lang: dev.lang || null, profiles });
+    return JSON.stringify({ version: 2, activeId: dev.activeId || null, lang: dev.lang || null, layout: dev.layout || null, profiles });
   };
 
   proto.setItem = function (k, v) {
     if (this !== ls || (k !== KEY && k !== LEGACY)) return orig.set.apply(this, arguments);
     if (!known) throw new Error('Server nicht erreichbar');
     const d = JSON.parse(String(v));
-    try { orig.set.call(ls, DEVICE, JSON.stringify({ activeId: d.activeId || null, lang: d.lang || null })); } catch (e) { /* nur Komfort */ }
+    try { orig.set.call(ls, DEVICE, JSON.stringify({ activeId: d.activeId || null, lang: d.lang || null, layout: d.layout || null })); } catch (e) { /* nur Komfort */ }
     const next = {};
     Object.entries(d.profiles || {}).forEach(([id, p]) => { next[id] = JSON.stringify(p); });
     Object.keys(known).forEach((id) => { if (!(id in next)) pending.set(id, null); });

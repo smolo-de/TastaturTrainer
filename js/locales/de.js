@@ -1,10 +1,11 @@
 'use strict';
-/* TastaturTrainer – Deutsch (deutsche Tastatur, QWERTZ) */
+/* TastaturTrainer – Deutsch: Oberfläche und Kurs für die deutsche Tastatur (QWERTZ).
+ * Weitere Kurse für diese Sprache stehen in eigenen Dateien (de-ch.js). */
 (function (BT) {
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   BT.I18N.de = {
-    meta: { code: 'de', name: 'Deutsch', flag: 'DE', locale: 'de-DE', layout: 'qwertz', keyboard: 'Deutsche Tastatur (QWERTZ)' },
+    meta: { code: 'de', name: 'Deutsch', flag: 'DE', locale: 'de-DE' },
 
     ui: {
       app: { title: 'TastaturTrainer – 10-Finger-Abenteuer', mascot: 'Professor Uhu' },
@@ -49,6 +50,7 @@
         newProfileSub: 'Für jedes Kind eins',
         privacy: 'Alle Daten bleiben auf diesem Computer. Es wird nichts ins Internet geschickt.',
         language: 'Sprache',
+        keyboard: 'Tastatur',
       },
       profile: {
         title: 'Neues Profil', name: 'Wie heißt du?', namePh: 'Dein Name', animal: 'Wähle dein Tier:',
@@ -103,6 +105,10 @@
       finger: {
         with: 'mit dem {f}',
         shiftHint: '⇧ {ws} halten, {key} {wf}',
+        altHint: '{altgr} {wa} halten, {key} {wf}',
+        altShiftHint: '{altgr} {wa} und ⇧ {ws} halten, {key} {wf}',
+        deadHint: 'zuerst {first} – es erscheint noch nichts –, dann {then}',
+        deadNow: 'jetzt den Buchstaben: {then}',
       },
       key: { space: 'Leertaste' },
       hands: { left: 'links', right: 'rechts' },
@@ -181,7 +187,8 @@
         profile: '👤 Profil', name: 'Name', animal: 'Tier', animalDesc: 'Mehr Tiere gibt es mit höheren Levels.', change: 'Ändern',
         switch: 'Profil wechseln', profiles: '👥 Profile',
         language: '🌍 Sprache & Tastatur',
-        languageDesc: 'Bestimmt die Texte, die Übungswörter und das Tastatur-Layout. Der Lernfortschritt wird pro Sprache gespeichert.',
+        languageDesc: 'Bestimmt die Texte, die Übungswörter und das Tastatur-Layout. Der Lernfortschritt wird pro Sprache und Tastatur gespeichert.',
+        keyboard: 'Tastatur',
         sound: '🔊 Ton', sounds: 'Geräusche', soundsDesc: 'Töne für Erfolge, Fehler und Spiele',
         keySound: 'Tipp-Geräusch', keySoundDesc: 'Leises Klicken bei jedem richtigen Anschlag',
         display: '🖥️ Anzeige', showKeyboard: 'Bildschirm-Tastatur zeigen', showKeyboardDesc: 'Ausgeblendet = Profi-Modus mit +25 % XP',
@@ -357,7 +364,9 @@
         <p>Leg deine Finger auf die Grundstellung und tippe die Buchstaben nacheinander ab. Die Leertaste drückst du mit dem Daumen.</p>` },
     ],
 
-    course: {
+    /* Kurse: einer je Tastatur, der erste ist der Standard. `id` ist der Schlüssel im Speicherstand (nie ändern). */
+    courses: [{
+      id: 'qwertz', layout: 'qwertz', keyboard: 'Deutsche Tastatur (QWERTZ)', regions: ['DE', 'AT'],
       worlds: [
         { id: 0, name: 'Grundreihen-Insel', icon: '🏝️', color: '#18b6a0', desc: 'Hier wohnen deine Finger: die Grundreihe.' },
         { id: 1, name: 'Zauberwald', icon: '🌳', color: '#3fa34d', desc: 'Die Finger klettern nach oben.' },
@@ -498,6 +507,6 @@ Schloss Krone Gold Schwert`.trim().split(/\s+/),
         quest: ['Wer', 'Wie', 'Was', 'Wo', 'Warum', 'Wann', 'Wieso', 'Woher', 'Wohin', 'Echt', 'Ja', 'Nein'],
         colon: ['Achtung', 'Tipp', 'Hinweis', 'Merke', 'Frage', 'Antwort', 'Name', 'Ort'],
       },
-    },
+    }],
   };
 })(window.BT);
