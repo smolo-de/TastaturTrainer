@@ -226,6 +226,9 @@ div.brand { cursor: default; }
 /* ---------- Sprachwahl ---------- */
 .lang-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .card-sub { font-size: 1rem; margin: 1em 0 0; }
+.beta { font-size: .62em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 6px; background: var(--primary-soft); color: var(--primary); vertical-align: super; }
+.beta-note { flex-basis: 100%; margin: 6px 0 0; font-size: .9rem; color: var(--muted); text-align: right; }
+.card .beta-note { text-align: left; margin-top: 10px; }
 .lang-switch button { font-size: .95rem; }
 .lang-choices { display: grid; gap: 10px; margin-top: 10px; }
 .lang-choice {

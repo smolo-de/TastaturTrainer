@@ -189,6 +189,7 @@
         language: '🌍 Sprache & Tastatur',
         languageDesc: 'Bestimmt die Texte, die Übungswörter und das Tastatur-Layout. Der Lernfortschritt wird pro Sprache und Tastatur gespeichert.',
         keyboard: 'Tastatur',
+        betaNote: 'Beta: Die Texte in dieser Sprache hat eine KI erzeugt, und noch niemand mit dieser Muttersprache hat sie geprüft. Wer Fehler findet oder gegenlesen möchte: gern melden!',
         sound: '🔊 Ton', sounds: 'Geräusche', soundsDesc: 'Töne für Erfolge, Fehler und Spiele',
         keySound: 'Tipp-Geräusch', keySoundDesc: 'Leises Klicken bei jedem richtigen Anschlag',
         display: '🖥️ Anzeige', showKeyboard: 'Bildschirm-Tastatur zeigen', showKeyboardDesc: 'Ausgeblendet = Profi-Modus mit +25 % XP',

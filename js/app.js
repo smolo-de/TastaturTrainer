@@ -61,12 +61,14 @@
     langSwitchHtml() {
       const langs = `<div class="seg lang-switch" role="group" aria-label="${esc(t('welcome.language'))}">${BT.langs().map((c) => {
         const m = BT.I18N[c].meta;
-        return `<button class="${c === BT.lang ? 'on' : ''}" data-lang="${c}" title="${esc(BT.coursesOf(c).map((x) => x.keyboard).join(' · '))}"><span class="lang-code">${m.flag}</span> ${esc(m.name)}</button>`;
+        return `<button class="${c === BT.lang ? 'on' : ''}" data-lang="${c}" title="${esc(BT.coursesOf(c).map((x) => x.keyboard).join(' · '))}"><span class="lang-code">${m.flag}</span> ${esc(m.name)}${m.beta ? ' <sup class="beta">Beta</sup>' : ''}</button>`;
       }).join('')}</div>`;
+      /* Beta-Sprachen: Hinweis, dass die Texte noch niemand mit dieser Muttersprache geprüft hat */
+      const beta = BT.locale.meta.beta ? `<p class="beta-note">${t('settings.betaNote')}</p>` : '';
       const cs = BT.coursesOf(BT.lang);
-      if (cs.length < 2) return langs;
+      if (cs.length < 2) return langs + beta;
       return `${langs}<div class="seg lang-switch kb-switch" role="group" aria-label="${esc(t('welcome.keyboard'))}">${cs.map((c) =>
-        `<button class="${c === BT.course ? 'on' : ''}" data-layout="${esc(c.layout)}">⌨️ ${esc(c.keyboard)}</button>`).join('')}</div>`;
+        `<button class="${c === BT.course ? 'on' : ''}" data-layout="${esc(c.layout)}">⌨️ ${esc(c.keyboard)}</button>`).join('')}</div>${beta}`;
     },
     bindLangSwitch(root) {
       $$('[data-lang]', root).forEach((b) => { b.onclick = () => { if (b.dataset.lang !== BT.lang) this.switchLang(b.dataset.lang); }; });
