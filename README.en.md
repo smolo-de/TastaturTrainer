@@ -113,4 +113,4 @@ npm run test:exe   # build the EXE and test it on its own in an empty folder
 
 **Adding a language, keyboard or course:** the guide is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Build pipeline** (GitHub Actions): On every push and pull request, `check`, `test:server` and `e2e` run on Linux. Then the ZIP and the web app are built, and on Windows the EXE is built and tests itself. A push to `main` publishes the web app to GitHub Pages. A tag `v*` (for example `git tag v1.3.0 && git push --tags`) creates a GitHub release with ZIP, EXE and checksums.
+**Build pipeline** (GitHub Actions): On every push and pull request, `check`, `test:server` and `e2e` run on Linux. Then the ZIP and the web app are built, and on Windows the EXE is built and tests itself. A push to `main` publishes the web app to GitHub Pages. A tag `v*` (for example `git tag v1.4.0 && git push --tags`) creates a GitHub release with ZIP, EXE and checksums.

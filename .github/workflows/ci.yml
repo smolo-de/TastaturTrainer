@@ -3,7 +3,7 @@
 #   build    → Release-ZIP (HTML-Version) und Web-App für GitHub Pages
 #   desktop  → TastaturTrainer.exe bauen und selbst testen (Windows)
 #   pages    → Web-App auf GitHub Pages veröffentlichen (bei Push auf main)
-#   release  → GitHub-Release mit ZIP und EXE (bei einem Tag „v*“, z. B. v1.3.0)
+#   release  → GitHub-Release mit ZIP und EXE (bei einem Tag „v*“, z. B. v1.4.0)
 #
 # Sicherheit: minimale Rechte (Lesen; Schreiben nur in pages/release), Actions auf Commit-SHA gepinnt
 # (Dependabot hält sie aktuell), keine Secrets, keine npm-Abhängigkeiten, NuGet-Pakete per Lock-Datei
