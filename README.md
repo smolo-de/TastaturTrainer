@@ -51,14 +51,14 @@ Die Profile liegen dann in `/data/profiles.json`. Für Unraid gibt es ein Templa
 | Deutsch | Schweizer Tastatur (QWERTZ) | wie oben, aber Ü Ä ohne ß (in der Schweiz „ss“) und eine zusätzliche Lektion für die großen Umlaute Ä Ö Ü über die Tottaste ¨ |
 | English | US keyboard (QWERTY) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z ' · all letters · capitals · ! ? : · numbers · sentences |
 | English | UK keyboard (QWERTY) | as above, with British spelling and words |
-| Español **(Beta)** | teclado español (QWERTY, España) | F J · D K · S L · A Ñ · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z - · á é í ó ú · mayúsculas · ¡ ! ¿ ? : · números · frases |
+| Español **(Beta)** | teclado de España · teclado latinoamericano (QWERTY) | F J · D K · S L · A Ñ · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z - · á é í ó ú · mayúsculas · ¡ ! ¿ ? : · números · frases |
 | Polski **(Beta)** | klawiatura polska (programisty) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z · ą ę ó · ł ń ś · ć ż ź · wielkie litery · ! ? : · liczby · zdania |
 
 Sprache und Tastatur werden getrennt gewählt und pro Profil gespeichert. Die Sprache bestimmt Texte, Übungswörter und Sätze, die Tastatur das Layout der Bildschirm-Tastatur. Beim ersten Start schlägt die App beides anhand der Browsersprache vor (z. B. `de-CH` → Schweizer Tastatur). Den Lernfortschritt gibt es pro Kurs (Sprache + Tastatur) getrennt; XP, Level, Abzeichen und Spiel-Rekorde gelten für alle Kurse.
 
 Die Bildschirm-Tastatur zeigt auch Zeichen, die **AltGr** brauchen (z. B. @ und €), und führt bei **Tottasten** durch beide Schritte (erst ¨, dann A ergibt Ä). Die Schweizer und die UK-Tastatur sind noch nicht auf echten Tastaturen erprobt – Rückmeldungen sind willkommen.
 
-**Beta-Sprachen:** Spanisch und Polnisch sind neu. Oberfläche, Wörter und Sätze sind **KI-generiert**; noch niemand mit dieser Muttersprache hat sie geprüft, und die Tastaturen sind nicht an echter Hardware erprobt; die App kennzeichnet beide Sprachen deshalb als „Beta“. Im Spanischen entstehen die Tilden über die Tottaste ´, im Polnischen die Buchstaben ą ć ę ł ń ó ś ź ż über AltGr. Für Spanisch gibt es bisher nur die Tastatur aus Spanien, nicht die lateinamerikanische. Gegenlesen ist ausdrücklich erwünscht: Wer Fehler findet oder eine Sprache prüfen möchte, legt bitte ein [Issue](https://github.com/smolo-de/TastaturTrainer/issues) an (siehe [CONTRIBUTING](CONTRIBUTING.md#reviewing-a-beta-language)).
+**Beta-Sprachen:** Spanisch und Polnisch sind neu. Oberfläche, Wörter und Sätze sind **KI-generiert**; noch niemand mit dieser Muttersprache hat sie geprüft, und die Tastaturen sind nicht an echter Hardware erprobt; die App kennzeichnet beide Sprachen deshalb als „Beta“. Im Spanischen entstehen die Tilden über die Tottaste ´, im Polnischen die Buchstaben ą ć ę ł ń ó ś ź ż über AltGr. Für Spanisch gibt es die Tastatur aus Spanien und die lateinamerikanische; dort liegen die Tottaste ´ und die Zeichen ¿ ¡ @ an anderer Stelle. Gegenlesen ist ausdrücklich erwünscht: Wer Fehler findet oder eine Sprache prüfen möchte, legt bitte ein [Issue](https://github.com/smolo-de/TastaturTrainer/issues) an (siehe [CONTRIBUTING](CONTRIBUTING.md#reviewing-a-beta-language)).
 
 Weitere Sprachen und Tastaturen: siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -105,8 +105,8 @@ npm run test:exe   # EXE bauen und allein in einem leeren Ordner selbst testen
 | `index.html` | Einstieg und Content-Security-Policy |
 | `js/i18n.js` | Sprache, Tastatur und Kurs zusammenführen; Kurse ableiten |
 | `js/locales/de.js`, `en.js`, `es.js`, `pl.js` | Oberflächen-Texte und Standardkurs je Sprache |
-| `js/locales/de-ch.js`, `js/locales/en-gb.js` | abgeleitete Kurse für weitere Tastaturen |
-| `js/layouts.js` | Tastatur-Layouts (Deutschland, Schweiz, USA, UK, Spanien, Polen) mit AltGr und Tottasten |
+| `js/locales/de-ch.js`, `js/locales/en-gb.js`, `js/locales/es-419.js` | abgeleitete Kurse für weitere Tastaturen |
+| `js/layouts.js` | Tastatur-Layouts (Deutschland, Schweiz, USA, UK, Spanien, Lateinamerika, Polen) mit AltGr und Tottasten |
 | `js/gen.js` | Übungstexte erzeugen |
 | `js/typing.js`, `js/keyboard.js` | Tipp-Engine, Bildschirm-Tastatur und Hände |
 | `js/progress.js`, `js/store.js` | Sterne, XP, Abzeichen; Speicherung mit Schema-Prüfung |
@@ -119,4 +119,4 @@ npm run test:exe   # EXE bauen und allein in einem leeren Ordner selbst testen
 
 **Neue Sprache, Tastatur oder Kurs hinzufügen:** Die Anleitung steht in [CONTRIBUTING.md](CONTRIBUTING.md). `npm run check` meldet fehlende Texte, abweichende Platzhalter, Wörter, die auf dem Layout nicht tippbar sind, und neue Tasten, die in den Übungen nie vorkommen.
 
-**Build-Pipeline** (GitHub Actions): Bei jedem Push und Pull Request laufen `check`, `test:server` und `e2e` unter Linux. Danach werden ZIP und Web-App gebaut, und unter Windows wird die EXE gebaut und selbst getestet. Bei einem Push auf `main` wird die Web-App auf GitHub Pages veröffentlicht. Ein Tag `v*` (z. B. `git tag v1.3.0 && git push --tags`) erstellt ein GitHub-Release mit ZIP, EXE und Prüfsummen.
+**Build-Pipeline** (GitHub Actions): Bei jedem Push und Pull Request laufen `check`, `test:server` und `e2e` unter Linux. Danach werden ZIP und Web-App gebaut, und unter Windows wird die EXE gebaut und selbst getestet. Bei einem Push auf `main` wird die Web-App auf GitHub Pages veröffentlicht. Ein Tag `v*` (z. B. `git tag v1.4.0 && git push --tags`) erstellt ein GitHub-Release mit ZIP, EXE und Prüfsummen.

@@ -45,14 +45,14 @@ The profiles are then stored in `/data/profiles.json`. There is a template with 
 | German | Swiss keyboard (QWERTZ) | as above, but Ü Ä without ß (Swiss spelling uses “ss”) and one extra lesson for the capital umlauts Ä Ö Ü, typed with the dead key ¨ |
 | English | US keyboard (QWERTY) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z ' · all letters · capitals · ! ? : · numbers · sentences |
 | English | UK keyboard (QWERTY) | as above, with British spelling and words |
-| Spanish **(beta)** | Spanish keyboard (QWERTY, Spain) | F J · D K · S L · A Ñ · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z - · á é í ó ú · capitals · ¡ ! ¿ ? : · numbers · sentences |
+| Spanish **(beta)** | Spain keyboard · Latin American keyboard (QWERTY) | F J · D K · S L · A Ñ · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z - · á é í ó ú · capitals · ¡ ! ¿ ? : · numbers · sentences |
 | Polish **(beta)** | Polish keyboard (programmer layout) | F J · D K · S L · A ; · G H · E I · R U · T Y · N M · W O · C , · V B · Q P · X . · Z · ą ę ó · ł ń ś · ć ż ź · capitals · ! ? : · numbers · sentences |
 
 Language and keyboard are chosen separately and saved per profile. The language sets the texts, practice words and sentences; the keyboard sets the layout of the on-screen keyboard. On first start the app suggests both from the browser language (for example `en-GB` → UK keyboard). Learning progress is kept separately per course (language + keyboard); XP, levels, badges and game records count for all courses.
 
 The on-screen keyboard also shows characters that need **AltGr** (such as @ and € on the German keyboard) and guides through both steps of a **dead key** (first ¨, then A gives Ä). The Swiss and the UK keyboard have not yet been tried on physical keyboards – feedback is welcome.
 
-**Beta languages:** Spanish and Polish are new. The interface, words and sentences are **AI-generated**; nobody with that mother tongue has checked them yet, and the keyboards have not been tried on physical hardware; the app therefore marks both languages as “Beta”. In Spanish the accents are typed with the dead key ´, in Polish the letters ą ć ę ł ń ó ś ź ż with AltGr. For Spanish there is only the keyboard from Spain so far, not the Latin American one. Reviews are explicitly welcome: if you find a mistake or would like to check a language, please open an [issue](https://github.com/smolo-de/TastaturTrainer/issues) (see [CONTRIBUTING](CONTRIBUTING.md#reviewing-a-beta-language)).
+**Beta languages:** Spanish and Polish are new. The interface, words and sentences are **AI-generated**; nobody with that mother tongue has checked them yet, and the keyboards have not been tried on physical hardware; the app therefore marks both languages as “Beta”. In Spanish the accents are typed with the dead key ´, in Polish the letters ą ć ę ł ń ó ś ź ż with AltGr. For Spanish there are the keyboard from Spain and the Latin American one, where the dead key ´ and the characters ¿ ¡ @ sit in different places. Reviews are explicitly welcome: if you find a mistake or would like to check a language, please open an [issue](https://github.com/smolo-de/TastaturTrainer/issues) (see [CONTRIBUTING](CONTRIBUTING.md#reviewing-a-beta-language)).
 
 More languages and keyboards: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -99,8 +99,8 @@ npm run test:exe   # build the EXE and test it on its own in an empty folder
 | `index.html` | entry point and Content Security Policy |
 | `js/i18n.js` | brings language, keyboard and course together; derives courses |
 | `js/locales/de.js`, `en.js`, `es.js`, `pl.js` | interface texts and default course per language |
-| `js/locales/de-ch.js`, `js/locales/en-gb.js` | derived courses for further keyboards |
-| `js/layouts.js` | keyboard layouts (Germany, Switzerland, US, UK, Spain, Poland) with AltGr and dead keys |
+| `js/locales/de-ch.js`, `js/locales/en-gb.js`, `js/locales/es-419.js` | derived courses for further keyboards |
+| `js/layouts.js` | keyboard layouts (Germany, Switzerland, US, UK, Spain, Latin America, Poland) with AltGr and dead keys |
 | `js/gen.js` | generates the practice texts |
 | `js/typing.js`, `js/keyboard.js` | typing engine, on-screen keyboard and hands |
 | `js/progress.js`, `js/store.js` | stars, XP, badges; storage with schema validation |
@@ -113,4 +113,4 @@ npm run test:exe   # build the EXE and test it on its own in an empty folder
 
 **Adding a language, keyboard or course:** the guide is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Build pipeline** (GitHub Actions): On every push and pull request, `check`, `test:server` and `e2e` run on Linux. Then the ZIP and the web app are built, and on Windows the EXE is built and tests itself. A push to `main` publishes the web app to GitHub Pages. A tag `v*` (for example `git tag v1.3.0 && git push --tags`) creates a GitHub release with ZIP, EXE and checksums.
+**Build pipeline** (GitHub Actions): On every push and pull request, `check`, `test:server` and `e2e` run on Linux. Then the ZIP and the web app are built, and on Windows the EXE is built and tests itself. A push to `main` publishes the web app to GitHub Pages. A tag `v*` (for example `git tag v1.4.0 && git push --tags`) creates a GitHub release with ZIP, EXE and checksums.
