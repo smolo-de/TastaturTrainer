@@ -44,7 +44,7 @@
     const list = Array.isArray(nav.languages) && nav.languages.length ? nav.languages : [nav.language || ''];
     return list.map((tag) => {
       const parts = String(tag).split('-');
-      const region = parts.slice(1).find((p) => /^[A-Za-z]{2}$/.test(p));
+      const region = parts.slice(1).find((p) => /^([A-Za-z]{2}|\d{3})$/.test(p));   /* auch es-419 (Lateinamerika) */
       return { lang: parts[0].toLowerCase(), region: region ? region.toUpperCase() : null };
     });
   };

@@ -225,6 +225,40 @@ const check = (cond, msg) => { if (!cond) problems.push('ASSERT ' + msg); };
       await sleep(50);
     }
   };
+  /* Spanisch mit lateinamerikanischer Tastatur: Tottaste ´ liegt rechts neben P */
+  await reset();
+  await ev(`BT.App.closeModal(); document.querySelector('[data-lang="es"]').click()`);
+  await sleep(300);
+  check(await ev("document.querySelectorAll('.kb-switch [data-layout]').length") === 2, 'latam: Tastatur-Auswahl auf der Startseite');
+  await ev(`document.querySelector('[data-layout="latam"]').click()`);
+  await sleep(300);
+  check(await ev('BT.LAYOUT_ID') === 'latam' && await ev('BT.COURSE_ID') === 'esla', 'latam: Tastatur und Kurs aktiv');
+  await shot('latam-profiles');
+  await ev("BT.App.newProfileModal(); document.querySelector('#np-name').value='Lupe'; document.querySelector('#np-ok').click()");
+  await sleep(700);
+  await ev('BT.App.closeModal()');
+  check(await ev('BT.Store.profile.settings.layout') === 'latam', 'latam: Profil merkt sich die Tastatur');
+  await ev('BT.Store.profile.settings.unlockAll = true; BT.Store.save()');
+  await go('lessonIntro', await ev("BT.LESSONS.findIndex((L) => L.id === 'accents')"));
+  await enter();
+  await sleep(500);
+  {
+    const tx = await text();
+    const i = tx.search(/[áéíóú]/);
+    check(i >= 0, 'latam: Übung enthält Vokale mit Tilde');
+    await typeKeys(tx.slice(0, i));
+    check(await ev("document.querySelector('.tv-kb .key.target').textContent.includes('´')"), 'latam: zuerst leuchtet die Tottaste ´');
+    await shot('latam-accents-typing');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Dead', code: 'BracketLeft' });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Dead', code: 'BracketLeft' });
+    await sleep(80);
+    await key({ á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' }[tx[i]]);
+    await sleep(80);
+    check(await ev("document.querySelectorAll('#main .text .ch.done').length") === i + 1 && await ev("document.querySelectorAll('#main .text .ch.err').length") === 0, 'latam: Tottaste auf BracketLeft ergibt das Zeichen');
+  }
+  await ev("BT.App.go('home')");
+  await sleep(300);
+
   await reset();
   await ev(`BT.App.closeModal(); document.querySelector('[data-lang="de"]').click()`);
   await sleep(300);

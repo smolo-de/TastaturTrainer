@@ -8,7 +8,7 @@ const CACHE = 'tastaturtrainer-v1';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon.ico', 'icons/icon-192.png', 'icons/icon-512.png', 'css/style.css',
   'js/data.js', 'js/layouts.js', 'js/i18n.js', 'js/locales/de.js', 'js/locales/de-ch.js', 'js/locales/en.js', 'js/locales/en-gb.js',
-  'js/locales/es.js', 'js/locales/pl.js',
+  'js/locales/es.js', 'js/locales/es-419.js', 'js/locales/pl.js',
   'js/store.js', 'js/sound.js',
   'js/keyboard.js', 'js/gen.js', 'js/progress.js', 'js/typing.js', 'js/app.js', 'js/screens.js', 'js/games.js', 'js/main.js',
 ];

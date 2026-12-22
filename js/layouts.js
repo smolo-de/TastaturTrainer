@@ -83,6 +83,18 @@
         bottom('Ctrl', 'Alt Gr'),
       ],
     },
+    /* Lateinamerika (ISO): wie Spanien mit ñ, aber ´ ¨ rechts neben P, ¿ ¡ vertauscht, @ auf AltGr+Q, { } neben Ñ */
+    latam: {
+      home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: 'ñ' },
+      dead: '`^´¨',
+      rows: [
+        [k('|', '°', 'LP', { alt: '¬' }), k('1', '!', 'LP'), k('2', '"', 'LR'), k('3', '#', 'LM'), k('4', '$', 'LI'), k('5', '%', 'LI'), k('6', '&', 'RI'), k('7', '/', 'RI'), k('8', '(', 'RM'), k('9', ')', 'RR'), k('0', '=', 'RP'), k("'", '?', 'RP', { alt: '\\' }), k('¿', '¡', 'RP'), s('Backspace', '⌫', 2, 'RP')],
+        [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP', { alt: '@' }), k('w', 'W', 'LR'), k('e', 'E', 'LM'), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('y', 'Y', 'RI'), k('u', 'U', 'RI'), k('i', 'I', 'RM'), k('o', 'O', 'RR'), k('p', 'P', 'RP'), k('´', '¨', 'RP'), k('+', '*', 'RP', { alt: '~' }), enter1()],
+        [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k('ñ', 'Ñ', 'RP'), k('{', '[', 'RP', { alt: '^' }), k('}', ']', 'RP', { alt: '`' }), enter2()],
+        [s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP'), k('z', 'Z', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI'), k(',', ';', 'RM'), k('.', ':', 'RR'), k('-', '_', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
+        bottom('Ctrl', 'Alt Gr'),
+      ],
+    },
     /* Polen („Programmierer“-Belegung, ANSI): wie USA, polnische Buchstaben mit AltGr (ą ć ę ł ń ó ś ź ż) */
     pl: {
       ansi: true,

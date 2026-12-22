@@ -1,5 +1,5 @@
 'use strict';
-/* TastaturTrainer – Español: interfaz y curso para el teclado español (QWERTY, España).
+/* TastaturTrainer – Español: interfaz y curso para el teclado de España (QWERTY). El teclado latinoamericano está en es-419.js.
  * BETA: textos y curso aún no han sido revisados por hablantes nativos. */
 (function (BT) {
   const plural = (n, one, many) => (n === 1 ? one : many);
@@ -361,7 +361,7 @@
 
     /* Kurse: einer je Tastatur, der erste ist der Standard. `id` ist der Schlüssel im Speicherstand (nie ändern). */
     courses: [{
-      id: 'es', layout: 'es', keyboard: 'Teclado español (QWERTY)', regions: ['ES'],
+      id: 'es', layout: 'es', keyboard: 'Teclado de España (QWERTY)', regions: ['ES'],
       /* Ausrufe und Fragen haben im Spanischen ein Zeichen davor und eines danach */
       marks: { excl: ['¡', '!'], quest: ['¿', '?'] },
       worlds: [

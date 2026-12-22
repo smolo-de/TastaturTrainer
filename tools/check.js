@@ -191,6 +191,9 @@ ok(lv('"') === 'Shift+2' && lv('@') === "Shift+'" && lv('£') === 'Shift+3' && l
 BT.useLayout('es');
 ok(lv('ñ') === 'ñ' && lv('Ñ') === 'Shift+ñ' && lv('á') === '´+a' && lv('Ú') === '´+Shift+u' && lv('ü') === '¨+u', 'Spanien: ñ direkt, Tilden und ü über Tottasten');
 ok(lv('¡') === '¡' && lv('¿') === 'Shift+¡' && lv('?') === "Shift+'" && lv('!') === 'Shift+1' && lv('@') === 'AltGr+2', 'Spanien: ¡ ¿ ? ! @');
+BT.useLayout('latam');
+ok(lv('ñ') === 'ñ' && lv('á') === '´+a' && lv('Ú') === '´+Shift+u' && lv('ü') === '¨+u' && BT.DEAD_KEYS['´'].key.phys === 'BracketLeft', 'Lateinamerika: ñ direkt, Tottaste ´ rechts neben P');
+ok(lv('¿') === '¿' && lv('¡') === 'Shift+¿' && lv('?') === "Shift+'" && lv('!') === 'Shift+1' && lv('@') === 'AltGr+q' && lv('{') === '{', 'Lateinamerika: ¿ ¡ ? ! @ {');
 BT.useLayout('pl');
 ok(lv('ą') === 'AltGr+a' && lv('ł') === 'AltGr+l' && lv('ź') === 'AltGr+x' && lv('ż') === 'AltGr+z' && lv('Ł') === 'AltGr+Shift+l', 'Polen: Buchstaben mit AltGr');
 ok(BT.stepKeyIds(BT.CHAR_MAP['Ś']).length === 3 && Object.keys(BT.DEAD_KEYS).length === 0, 'Polen: Ś = AltGr + Umschalt + S, keine Tottasten');
@@ -219,6 +222,8 @@ ok(same(type(ev('Dead', { code: 'BracketRight' }), ev('A', { shiftKey: true })),
 ok(same(type(ev('Dead', { code: 'Minus', altGraph: true }), ev('e')), [null, 'é']), 'Schweiz: Tottaste auf der AltGr-Ebene (´)');
 BT.useLayout('es');
 ok(same(type(ev('Dead', { code: 'Quote' }), ev('o')), [null, 'ó']) && same(type(ev('Dead', { code: 'Quote', shiftKey: true }), ev('u')), [null, 'ü']), 'Spanien: ´ + o = ó, ¨ + u = ü');
+BT.useLayout('latam');
+ok(same(type(ev('Dead', { code: 'BracketLeft' }), ev('o')), [null, 'ó']) && same(type(ev('Dead', { code: 'BracketLeft', shiftKey: true }), ev('u')), [null, 'ü']), 'Lateinamerika: ´ + o = ó, ¨ + u = ü');
 BT.useLayout('pl');
 ok(same(type(ev('ł', { ctrlKey: true, altKey: true }), ev('Ż', { altGraph: true, shiftKey: true })), ['ł', 'Ż']), 'Polen: AltGr-Buchstaben (Windows und Linux)');
 BT.useLayout('us');
@@ -232,7 +237,7 @@ ok(guess(['de-CH', 'de']) === 'de/chde' && guess(['de-LI']) === 'de/chde', 'Deut
 ok(guess(['en-US']) === 'en/us' && guess(['en-AU']) === 'en/us' && guess(['en']) === 'en/us', 'Englisch -> US-Tastatur');
 ok(guess(['en-GB', 'en']) === 'en/uk' && guess(['en-IE']) === 'en/uk', 'Englisch (UK) -> UK-Tastatur');
 ok(guess(['fr-CH', 'de-CH']) === 'de/chde' && guess(['ja-JP', 'en-GB']) === 'en/uk', 'Unbekannte erste Sprache: die nächste bekannte zählt');
-ok(guess(['es-ES']) === 'es/es' && guess(['es-MX', 'en']) === 'es/es' && guess(['pl-PL']) === 'pl/pl' && guess(['pl']) === 'pl/pl', 'Spanisch und Polnisch');
+ok(guess(['es-ES']) === 'es/es' && guess(['pl-PL']) === 'pl/pl' && guess(['pl']) === 'pl/pl', 'Spanisch und Polnisch');
 ok(guess(['xx']) === 'de/qwertz' && guess([]) === 'de/qwertz', 'Nichts Bekanntes: Standard');
 ctx.navigator = { language: 'de-DE' };
 
@@ -307,6 +312,12 @@ ok(/¡[^ ]+!/.test(esPunct) && /¿[^ ]+\?/.test(esPunct) && !/(^| )[^¡¿ :]+[!?
 const esDrill = Array.from({ length: 40 }, () => BT.Gen.punctDrill(esAll, ['¡', '¿', '!', '?'], 60)).join(' ').split(' ');
 ok(esDrill.every((w) => !/[¡¿]$/.test(w) && !/^[!?]/.test(w)), 'Spanisch: ¡ ¿ stehen vor dem Wort, ! ? dahinter');
 ok(BT.I18N.es.meta.beta === true && BT.I18N.pl.meta.beta === true && !BT.I18N.de.meta.beta && !BT.I18N.en.meta.beta, 'Spanisch und Polnisch sind als Beta gekennzeichnet');
+ok(guess(['es-MX', 'en']) === 'es/latam' && guess(['es-419']) === 'es/latam' && guess(['es-AR', 'es']) === 'es/latam' && guess(['es']) === 'es/es', 'Spanisch (Lateinamerika) -> lateinamerikanische Tastatur');
+BT.setLang('es', 'latam');
+const laAll = BT.Gen.allowed(BT.LESSONS.length - 1);
+ok(BT.COURSE_ID === 'esla' && BT.LAYOUT_ID === 'latam' && BT.LESSONS.length === BT.I18N.es.courses[0].lessons.length, 'Lateinamerika: eigener Kurs mit denselben Lektionen');
+ok(BT.WORDS.includes('jugo') && !BT.WORDS.includes('zumo') && BT.Gen.canType('¿Dónde está Ángel?', laAll), 'Lateinamerika: jugo statt zumo, Tilden tippbar');
+ok(BT.LESSONS.find((l) => l.id === 'accents').intro.includes('derecha de la P') && BT.LESSONS.find((l) => l.id === 'punct').intro.indexOf('¿') < BT.LESSONS.find((l) => l.id === 'punct').intro.indexOf('¡</b> es ⇧'), 'Lateinamerika: Erklärungen passen zur Tastatur');
 BT.setLang('pl');
 ok(BT.t('home.streak', { n: 1 }).includes('dzień') && BT.t('home.streak', { n: 3 }).includes('dni') && BT.t('finger.with', { f: BT.FINGERS.LI.dat }) === 'lewym palcem wskazującym', 'Polnisch: Mehrzahl und Fingername im Instrumental');
 BT.setLang('en', 'gibtsnicht');
