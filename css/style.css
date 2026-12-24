@@ -771,3 +771,12 @@ label.set-row { cursor: pointer; }
   .node-circle { width: 66px; height: 66px; font-size: 1.5rem; }
   .path::before { top: 58px; }
 }
+
+/* PIN für den Profilwechsel */
+.plock { font-size: .85em; }
+.pin-forgot { margin: 10px 0 0; text-align: center; }
+.link-btn { background: none; border: 0; padding: 4px 8px; font: inherit; font-size: .9rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.link-btn:hover, .link-btn:focus-visible { color: var(--primary); }
+#pin-msg.warn { color: var(--bad); font-weight: 700; }
+.field.center input[type="password"] { letter-spacing: .35em; }
+.field input:disabled { opacity: .5; }

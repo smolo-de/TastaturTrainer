@@ -32,6 +32,7 @@
 
     init() {
       BT.Store.load();
+      BT.Store.lock(); // Profil mit PIN: nach dem Start erst wieder die PIN eingeben
       BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
       document.addEventListener('keydown', (e) => this.onKeyDown(e));
       document.addEventListener('click', (e) => this.onClick(e));
@@ -183,6 +184,85 @@
         if (e.key === 'Escape') cancel();
       });
       $('#gate-no', card).onclick = cancel;
+    },
+
+    /* PIN-Abfrage beim Öffnen eines geschützten Profils. Nach drei Fehlversuchen kurze Wartezeit.
+     * „PIN vergessen?“ führt über die Elternaufgabe und entfernt die PIN. */
+    pinGate(p, onOk) {
+      const card = this.modal(`
+        <div class="big-emoji">${esc(p.avatar)}</div>
+        <h2>${t('pin.title', { name: esc(p.name) })}</h2>
+        <p id="pin-msg">${t('pin.enter')}</p>
+        <label class="field center"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN"></label>
+        <div class="modal-actions"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn primary" data-primary id="pin-ok">${t('common.ok')}</button></div>
+        <p class="pin-forgot"><button class="link-btn" id="pin-forgot">${t('pin.forgot')}</button></p>`);
+      const inp = $('#pin', card);
+      const msg = $('#pin-msg', card);
+      setTimeout(() => inp.focus(), 60);
+      let tries = 0;
+      let timer = null;
+      const ok = () => {
+        if (inp.disabled) return;
+        if (BT.Store.checkPin(p.id, inp.value)) { clearInterval(timer); this.closeModal(); onOk(); return; }
+        inp.value = '';
+        inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+        if (++tries % 3 === 0) {
+          let left = 10 * (tries / 3);
+          inp.disabled = true;
+          const tick = () => {
+            if (!document.body.contains(inp)) { clearInterval(timer); return; }
+            if (left <= 0) { clearInterval(timer); inp.disabled = false; msg.textContent = t('pin.enter'); inp.focus(); return; }
+            msg.textContent = t('pin.wait', { n: left-- });
+          };
+          tick();
+          timer = setInterval(tick, 1000);
+        } else inp.focus();
+      };
+      $('#pin-ok', card).onclick = ok;
+      inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } });
+      $('#pin-forgot', card).onclick = () => {
+        clearInterval(timer);
+        this.parentGate(() => { BT.Store.clearPin(p.id); this.toast(t('toast.pinRemoved')); onOk(); });
+      };
+    },
+
+    /* PIN festlegen oder ändern (zweimal eingeben, damit ein Tippfehler niemanden aussperrt) */
+    pinSetModal(p, onDone) {
+      const card = this.modal(`
+        <div class="big-emoji">🔒</div>
+        <h2>${t('pin.newTitle')}</h2>
+        <p id="pin-msg">${t('pin.newText')}</p>
+        <label class="field center"><span>${t('pin.first')}</span><input id="pin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
+        <label class="field center"><span>${t('pin.repeat')}</span><input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
+        <div class="modal-actions"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn primary" data-primary id="pin-save">${t('common.save')}</button></div>`);
+      const a = $('#pin1', card);
+      const b = $('#pin2', card);
+      const msg = $('#pin-msg', card);
+      setTimeout(() => a.focus(), 60);
+      const fail = (key, el) => {
+        msg.textContent = t(key);
+        msg.classList.add('warn');
+        el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+        el.focus();
+      };
+      const save = () => {
+        if (!BT.Store.validPin(a.value)) { fail('pin.digits', a); return; }
+        if (a.value !== b.value) { b.value = ''; fail('pin.mismatch', b); return; }
+        BT.Store.setPin(p.id, a.value);
+        this.closeModal();
+        this.toast(t('toast.pinSet'));
+        if (onDone) onDone();
+      };
+      $('#pin-save', card).onclick = save;
+      [a, b].forEach((el) => {
+        el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, 4); });
+        el.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault(); e.stopPropagation();
+          if (el === a && !b.value) b.focus(); else save();
+        });
+      });
     },
 
     confirmModal(title, text, okLabel, onOk) {
@@ -364,6 +444,7 @@
   /* =================== Seiten =================== */
 
   S.profiles = () => {
+    BT.Store.lock(); // wer ein Profil mit PIN verlässt, kommt nur mit der PIN zurück
     const ps = Object.values(BT.Store.data.profiles).sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
     main().innerHTML = `
       <section class="center-wrap">
@@ -377,7 +458,7 @@
         <div class="profile-grid">
           ${ps.map((p) => `<button class="profile-card" data-pid="${esc(p.id)}">
                 <span class="av">${esc(p.avatar)}</span>
-                <span class="pname">${esc(p.name)}</span>
+                <span class="pname">${esc(p.name)}${p.pin ? ` <span class="plock" title="${esc(t('welcome.locked'))}">🔒</span>` : ''}</span>
                 <span class="psub">${t('welcome.profileSub', { level: Pr.levelFromXp(p.xp), stars: Object.values(p.lessons).reduce((s, r) => s + r.stars, 0) })}</span>
               </button>`).join('')}
           <button class="profile-card new" id="new-profile"><span class="av">＋</span><span class="pname">${t('welcome.newProfile')}</span><span class="psub">${t('welcome.newProfileSub')}</span></button>
@@ -387,10 +468,14 @@
     App.bindLangSwitch(main());
     $$('.profile-card[data-pid]').forEach((b) => {
       b.onclick = () => {
-        BT.Store.activate(b.dataset.pid);
-        BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
-        App.applySettings();
-        App.go('home');
+        const open = () => {
+          BT.Store.activate(b.dataset.pid);
+          BT.setLang(BT.Store.currentLang(), BT.Store.currentLayout());
+          App.applySettings();
+          App.go('home');
+        };
+        const p = BT.Store.data.profiles[b.dataset.pid];
+        if (p && p.pin) App.pinGate(p, open); else open();
       };
     });
     $('#new-profile').onclick = () => App.newProfileModal();

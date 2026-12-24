@@ -407,6 +407,27 @@ ok(BT.Store.currentLang() === 'de' && BT.Store.currentLayout() === 'chde', 'Ohne
 const fresh = BT.Store.create('Neu', '🐱');
 ok(fresh.settings.lang === 'de' && fresh.settings.layout === BT.LAYOUT_ID, 'Neues Profil übernimmt die angezeigte Tastatur');
 BT.Store.remove(fresh.id);
+
+section('PIN für den Profilwechsel');
+const pinP = BT.Store.create('Pia', '🐱');
+ok(!BT.Store.hasPin(pinP.id) && BT.Store.checkPin(pinP.id, '') && !BT.Store.lock(), 'Ohne PIN: frei zugänglich, kein Abmelden');
+ok(!BT.Store.setPin(pinP.id, '123') && !BT.Store.setPin(pinP.id, '12345') && !BT.Store.setPin(pinP.id, 'abcd') && !BT.Store.hasPin(pinP.id), 'PIN braucht genau 4 Ziffern');
+ok(BT.Store.setPin(pinP.id, '0420') && BT.Store.hasPin(pinP.id) && /^[a-z0-9]{8}:[0-9a-f]{16}$/.test(pinP.pin) && !pinP.pin.includes('0420'), 'PIN wird nur als Prüfwert gespeichert');
+ok(BT.Store.checkPin(pinP.id, '0420') && !BT.Store.checkPin(pinP.id, '0421') && !BT.Store.checkPin(pinP.id, '') && !BT.Store.checkPin(pinP.id, '420'), 'Nur die richtige PIN öffnet das Profil');
+const pinOld = pinP.pin;
+BT.Store.setPin(pinP.id, '0420');
+ok(pinP.pin !== pinOld && BT.Store.checkPin(pinP.id, '0420'), 'Gleiche PIN, neues Salz: anderer Prüfwert');
+ok(BT.Store.lock() && BT.Store.profile === null && !!BT.Store.data.profiles[pinP.id], 'Profil mit PIN wird beim Verlassen abgemeldet');
+BT.Store.load();
+ok(BT.Store.hasPin(pinP.id) && BT.Store.checkPin(pinP.id, '0420'), 'PIN übersteht Speichern und Laden');
+const pinClean = BT.Store.sanitizeData({ profiles: { a: { id: 'pabcd1234', name: 'A', pin: '<script>' }, b: { id: 'pabcd5678', name: 'B', pin: BT.Store.data.profiles[pinP.id].pin } } });
+ok(pinClean.profiles.pabcd1234.pin === null && pinClean.profiles.pabcd5678.pin === BT.Store.data.profiles[pinP.id].pin, 'Import: ungültige PIN-Werte werden verworfen, gültige bleiben');
+BT.Store.activate(pinP.id);
+BT.Store.resetProgress(pinP.id);
+ok(BT.Store.hasPin(pinP.id), 'Fortschritt zurücksetzen behält die PIN');
+BT.Store.clearPin(pinP.id);
+ok(!BT.Store.hasPin(pinP.id) && BT.Store.checkPin(pinP.id, '9999'), 'PIN entfernt');
+BT.Store.remove(pinP.id);
 ctx.navigator = { language: 'de-DE' };
 BT.setLang('de');
 
