@@ -76,6 +76,8 @@ In **Settings → For parents** (protected by a small sum):
 - export and import a backup of all profiles
 - reset progress or delete a profile
 
+**PIN for a profile:** In *Settings → Profile* you can set a four-digit PIN. Anyone who then wants to open the profile (when switching profiles and after starting the app) has to enter it. If the PIN is forgotten, “Forgot your PIN?” helps: after the sum for parents the PIN is removed. The PIN keeps siblings or classmates out of each other's profiles; it does not protect the stored data.
+
 Caps Lock (⇪) should be off; the app warns when it is on. Recommendation: 10–15 minutes every day is better than a long session now and then.
 
 Notes on privacy and security: see [SECURITY.md](SECURITY.md) (in German).

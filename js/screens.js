@@ -328,6 +328,7 @@
             <h2 class="card-title">${t('settings.profile')}</h2>
             <div class="set-row"><span class="set-l"><b>${t('settings.name')}</b></span><span class="inline-form"><input id="set-name" maxlength="16" value="${name}"><button class="btn small primary" id="set-name-save">${t('common.save')}</button></span></div>
             <div class="set-row"><span class="set-l"><b>${t('settings.animal')}</b><small>${t('settings.animalDesc')}</small></span><button class="btn small secondary" data-go="trophies">${esc(p.avatar)} ${t('settings.change')}</button></div>
+            <div class="set-row"><span class="set-l"><b>${t('settings.pin')}${p.pin ? ' 🔒' : ''}</b><small>${t('settings.pinDesc')}</small></span><span class="inline-form"><button class="btn small secondary" id="set-pin">${t(p.pin ? 'settings.pinChange' : 'settings.pinSet')}</button>${p.pin ? `<button class="btn small ghost" id="set-pin-off">${t('settings.pinRemove')}</button>` : ''}</span></div>
             <div class="set-row"><span class="set-l"><b>${t('settings.switch')}</b></span><button class="btn small secondary" data-go="profiles">${t('settings.profiles')}</button></div>
           </div>
           <div class="card">
@@ -403,6 +404,10 @@
     };
     $('#set-name-save').onclick = saveName;
     nameInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveName(); nameInp.blur(); } });
+
+    $('#set-pin').onclick = () => App.pinSetModal(p, () => App.go('settings'));
+    const pinOff = $('#set-pin-off');
+    if (pinOff) pinOff.onclick = () => { BT.Store.clearPin(p.id); App.toast(t('toast.pinRemoved')); App.go('settings'); };
 
     const unlock = $('#set-unlock');
     unlock.onchange = () => {

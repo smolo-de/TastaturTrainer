@@ -61,10 +61,31 @@
   /* Tastatur: nur eine, für die es in dieser Sprache einen Kurs gibt (null = Standard der Sprache) */
   const knownLayout = (lang, v) => (typeof v === 'string' && BT.coursesOf(lang).some((c) => c.layout === v) ? v : null);
 
+  /* PIN eines Profils: gespeichert wird nur „salz:prüfwert“, nie die PIN selbst. Das ist eine Kindersicherung
+   * gegen neugierige Geschwister, kein Schutz gegen jemanden, der die Daten-Datei lesen kann. */
+  const PIN_RE = /^\d{4}$/;
+  const PIN_STORED_RE = /^[a-z0-9]{8}:[0-9a-f]{16}$/;
+  function pinHash(salt, pin) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    const s = salt + ':' + pin;
+    for (let round = 0; round < 2000; round++) {
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i) + round;
+        h1 = Math.imul(h1 ^ c, 2654435761);
+        h2 = Math.imul(h2 ^ c, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    }
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  }
+  const newSalt = () => Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+
   function blankProfile(name, avatar, lang, layout) {
     return {
       id: newId(),
       name, avatar, created: Date.now(), lastUsed: Date.now(),
+      pin: null,
       xp: 0,
       lessons: {},
       keyStats: {},
@@ -86,6 +107,7 @@
     p.id = typeof raw.id === 'string' && /^p[a-z0-9]{4,24}$/.test(raw.id) ? raw.id : newId();
     p.name = str(raw.name, 16).replace(/[\u0000-\u001f\u007f]/g, '').trim() || '?';
     p.avatar = avatars.has(raw.avatar) ? raw.avatar : '🐱';
+    p.pin = typeof raw.pin === 'string' && PIN_STORED_RE.test(raw.pin) ? raw.pin : null;
     p.created = int(raw.created, 0, 4102444800000, Date.now());
     p.lastUsed = int(raw.lastUsed, 0, 4102444800000, p.created);
     p.xp = int(raw.xp, 0, 10000000);
@@ -235,6 +257,37 @@
       this.save();
     },
 
+    /* ---------- PIN für den Profilwechsel ---------- */
+    validPin(pin) { return PIN_RE.test(String(pin)); },
+    hasPin(id) { const p = this.data.profiles[id]; return !!(p && p.pin); },
+    checkPin(id, pin) {
+      const p = this.data.profiles[id];
+      if (!p || !p.pin) return true;
+      const [salt, hash] = p.pin.split(':');
+      return this.validPin(pin) && pinHash(salt, String(pin)) === hash;
+    },
+    setPin(id, pin) {
+      const p = this.data.profiles[id];
+      if (!p || !this.validPin(pin)) return false;
+      const salt = newSalt();
+      p.pin = salt + ':' + pinHash(salt, String(pin));
+      this.save();
+      return true;
+    },
+    clearPin(id) {
+      const p = this.data.profiles[id];
+      if (!p) return;
+      p.pin = null;
+      this.save();
+    },
+    /* Ein Profil mit PIN „abmelden“: Danach führt der Weg zurück nur über die PIN-Abfrage */
+    lock() {
+      if (!this.profile || !this.profile.pin) return false;
+      this.data.activeId = null;
+      this.save();
+      return true;
+    },
+
     remove(id) {
       delete this.data.profiles[id];
       if (this.data.activeId === id) this.data.activeId = null;
@@ -247,6 +300,7 @@
       const p = blankProfile(old.name, old.avatar, old.settings.lang, old.settings.layout);
       p.id = old.id;
       p.created = old.created;
+      p.pin = old.pin || null;
       p.settings = Object.assign({}, old.settings, { unlockAll: false });
       this.data.profiles[id] = p;
       this.save();

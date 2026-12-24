@@ -82,6 +82,8 @@ In **Einstellungen → Für Eltern** (geschützt mit einer kleinen Rechenaufgabe
 - Sicherung aller Profile exportieren und importieren
 - Fortschritt zurücksetzen oder ein Profil löschen
 
+**PIN für ein Profil:** Unter *Einstellungen → Profil* lässt sich eine vierstellige PIN festlegen. Wer das Profil danach öffnen will (beim Profilwechsel und nach dem Start der App), muss sie eingeben. Bei vergessener PIN hilft „PIN vergessen?“: Nach der Rechenaufgabe für Eltern wird die PIN entfernt. Die PIN ist eine Kindersicherung unter Geschwistern oder in der Klasse, kein Schutz der gespeicherten Daten.
+
 Die Feststelltaste (⇪) sollte aus sein; die App warnt, wenn sie an ist. Empfehlung: lieber täglich 10–15 Minuten üben als selten lange.
 
 Hinweise zu Datenschutz und Sicherheit: siehe [SECURITY.md](SECURITY.md).
