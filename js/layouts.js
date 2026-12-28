@@ -34,6 +34,20 @@
     '~': 'aã nñ oõ AÃ NÑ OÕ',
   }).forEach(([d, list]) => { BT.COMPOSE[d] = {}; list.split(' ').forEach((p) => { BT.COMPOSE[d][p[0]] = p[1]; }); });
 
+  /* Weitere XKB-Tottasten der Schweizer französischen Belegung.
+   * Ohne eigenes Abstandszeichen dient der kombinierende Akzent als Beschriftung. */
+  const chfrAccents = {
+    '˛': '\u0328', '˚': '\u030a', '¯': '\u0304', '˝': '\u030b', 'ˇ': '\u030c', '˘': '\u0306',
+    '˙': '\u0307', '\u0309': '\u0309', '\u031b': '\u031b', '\u0323': '\u0323',
+  };
+  Object.entries(chfrAccents).forEach(([d, mark]) => {
+    const table = BT.COMPOSE[d] = {};
+    for (const c of 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      const composed = (c + mark).normalize('NFC');
+      if (composed.length === 1) table[c] = composed;
+    }
+  });
+
   BT.LAYOUTS = {
     /* Deutschland, Österreich (ISO) */
     qwertz: {
@@ -56,6 +70,51 @@
         [s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'), k('w', 'W', 'LR'), k('e', 'E', 'LM', { alt: '€' }), k('r', 'R', 'LI'), k('t', 'T', 'LI'), k('z', 'Z', 'RI'), k('u', 'U', 'RI'), k('i', 'I', 'RM'), k('o', 'O', 'RR'), k('p', 'P', 'RP'), k('ü', 'è', 'RP', { alt: '[' }), k('¨', '!', 'RP', { alt: ']' }), enter1()],
         [s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'), k('s', 'S', 'LR'), k('d', 'D', 'LM'), k('f', 'F', 'LI'), k('g', 'G', 'LI'), k('h', 'H', 'RI'), k('j', 'J', 'RI'), k('k', 'K', 'RM'), k('l', 'L', 'RR'), k('ö', 'é', 'RP'), k('ä', 'à', 'RP', { alt: '{' }), k('$', '£', 'RP', { alt: '}' }), enter2()],
         [s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP', { alt: '\\' }), k('y', 'Y', 'LP'), k('x', 'X', 'LR'), k('c', 'C', 'LM'), k('v', 'V', 'LI'), k('b', 'B', 'LI'), k('n', 'N', 'RI'), k('m', 'M', 'RI'), k(',', ';', 'RM'), k('.', ':', 'RR'), k('-', '_', 'RP'), s('ShiftRight', '⇧', 2.75, 'RP')],
+        bottom('Ctrl', 'Alt Gr'),
+      ],
+    },
+    /* Schweiz, französische Belegung (ISO): wie chde, aber è é à direkt;
+     * AltGr und Umschalt+AltGr nach XKB ch(fr). */
+    chfr: {
+      home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: 'é' },
+      dead: '^`~´¨' + Object.keys(chfrAccents).join(''),
+      rows: [
+        [
+          k('§', '°', 'LP', { alt: '¬', altShift: '¬' }), k('1', '+', 'LP', { alt: '|', altShift: '¡' }),
+          k('2', '"', 'LR', { alt: '@', altShift: '⅛' }), k('3', '*', 'LM', { alt: '#', altShift: '£' }),
+          k('4', 'ç', 'LI', { alt: '¼', altShift: '$' }), k('5', '%', 'LI', { alt: '½', altShift: '⅜' }),
+          k('6', '&', 'RI', { alt: '¬', altShift: '⅝' }), k('7', '/', 'RI', { alt: '|', altShift: '⅞' }),
+          k('8', '(', 'RM', { alt: '¢', altShift: '™' }), k('9', ')', 'RR', { alt: ']', altShift: '±' }),
+          k('0', '=', 'RP', { alt: '}', altShift: '°' }), k("'", '?', 'RP', { alt: '´', altShift: '¿' }),
+          k('^', '`', 'RP', { alt: '~', altShift: '˛' }), s('Backspace', '⌫', 2, 'RP'),
+        ],
+        [
+          s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP', { alt: '@', altShift: 'Ω' }),
+          k('w', 'W', 'LR', { alt: 'ſ', altShift: '§' }), k('e', 'E', 'LM', { alt: '€', altShift: 'E' }),
+          k('r', 'R', 'LI', { alt: '¶', altShift: '®' }), k('t', 'T', 'LI', { alt: 'ŧ', altShift: 'Ŧ' }),
+          k('z', 'Z', 'RI', { alt: '←', altShift: '¥' }), k('u', 'U', 'RI', { alt: '↓', altShift: '↑' }),
+          k('i', 'I', 'RM', { alt: '→', altShift: 'ı' }), k('o', 'O', 'RR', { alt: 'œ', altShift: 'Œ' }),
+          k('p', 'P', 'RP', { alt: 'þ', altShift: 'Þ' }), k('è', 'ü', 'RP', { alt: '[', altShift: '˚' }),
+          k('¨', '!', 'RP', { alt: ']', altShift: '¯' }), enter1(),
+        ],
+        [
+          s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP', { alt: 'æ', altShift: 'Æ' }),
+          k('s', 'S', 'LR', { alt: 'ß', altShift: 'ẞ' }), k('d', 'D', 'LM', { alt: 'ð', altShift: 'Ð' }),
+          k('f', 'F', 'LI', { alt: 'đ', altShift: 'ª' }), k('g', 'G', 'LI', { alt: 'ŋ', altShift: 'Ŋ' }),
+          k('h', 'H', 'RI', { alt: 'ħ', altShift: 'Ħ' }), k('j', 'J', 'RI', { alt: '\u0309', altShift: '\u031b' }),
+          k('k', 'K', 'RM', { alt: 'ĸ', altShift: '&' }), k('l', 'L', 'RR', { alt: 'ł', altShift: 'Ł' }),
+          k('é', 'ö', 'RP', { alt: '´', altShift: '˝' }), k('à', 'ä', 'RP', { alt: '{', altShift: 'ˇ' }),
+          k('$', '£', 'RP', { alt: '}', altShift: '˘' }), enter2(),
+        ],
+        [
+          s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP', { alt: '\\', altShift: '¦' }),
+          k('y', 'Y', 'LP', { alt: '«', altShift: '<' }), k('x', 'X', 'LR', { alt: '»', altShift: '>' }),
+          k('c', 'C', 'LM', { alt: '¢', altShift: '©' }), k('v', 'V', 'LI', { alt: '„', altShift: '‚' }),
+          k('b', 'B', 'LI', { alt: '“', altShift: '‘' }), k('n', 'N', 'RI', { alt: '”', altShift: '’' }),
+          k('m', 'M', 'RI', { alt: 'µ', altShift: 'º' }), k(',', ';', 'RM', { alt: '•', altShift: '×' }),
+          k('.', ':', 'RR', { alt: '·', altShift: '÷' }), k('-', '_', 'RP', { alt: '\u0323', altShift: '˙' }),
+          s('ShiftRight', '⇧', 2.75, 'RP'),
+        ],
         bottom('Ctrl', 'Alt Gr'),
       ],
     },

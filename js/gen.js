@@ -12,7 +12,7 @@
   const pick = (a) => a[rnd(a.length)];
   const randInt = (a, b) => a + rnd(b - a + 1);
   const isUpper = (w) => w[0] !== w[0].toLowerCase();
-  const BLOCK = /geil|sex|fick|arsch|kack|scheis|scheiß|hure|fotz|piss|nazi|nutt|wix|titt|penis|furz|doof|blöd|dumm|idiot|kotz|shit|fuck|damn|crap|dick|cock|cunt|bitch|slut|whore|nigg|fag|butt|kill|stupid|hate|puta|puto|mierd|caca|culo|pedo|tont|coño|joder|jodid|polla|teta|pene|verga|kurw|dup[aeyo]|gówn|gown|chuj|huj|pizd|jeb|kup[aeyo]|siku|cip|fiut|głup|glup|debil/;
+  const BLOCK = /geil|sex|fick|arsch|kack|scheis|scheiß|hure|fotz|piss|nazi|nutt|wix|titt|penis|furz|doof|blöd|dumm|idiot|kotz|shit|fuck|damn|crap|dick|cock|cunt|bitch|slut|whore|nigg|fag|butt|kill|stupid|hate|puta|puto|mierd|caca|culo|pedo|tont|coño|joder|jodid|polla|teta|pene|verga|kurw|dup[aeyo]|gówn|gown|chuj|huj|pizd|jeb|kup[aeyo]|siku|cip|fiut|głup|glup|debil|merde|salope|connard|connasse|encul|bordel|bite|^(?:con|cul)s?$/;
 
   /* Gruppen aneinanderreihen, bis die Ziellänge erreicht ist (ohne direkte Wiederholung) */
   function fill(target, producer) {

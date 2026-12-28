@@ -10,21 +10,28 @@
    * Tottasten (´ ` ^ ¨ ~): Der Browser meldet zuerst „Dead“ und je nach System danach das fertige Zeichen (é)
    * oder nur den Buchstaben (e). Deshalb merkt sich die App die Tottaste selbst (BT.deadPending) und setzt das
    * Zeichen notfalls selbst zusammen. Das klappt auch, wenn das System die Taste gar nicht als Tottaste behandelt. */
-  const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+  const platform = () => typeof navigator === 'undefined' ? '' : navigator.platform || '';
+  const usesOption = () => /Mac|iPhone|iPad/.test(platform());
+  const usesMacAcute = () => /^Mac/.test(platform()) && BT.LAYOUT_ID === 'chfr';
+  // Schweizer Französisch auf macOS: Wahltaste + ^ ist der Akut.
+  const MAC_ACUTE_CODE = 'Equal';
   BT.deadPending = null; // gedrückte Tottaste, die auf ihren Buchstaben wartet ('?' = unbekannte Tottaste)
   BT.clearDead = () => { BT.deadPending = null; };
 
   function deadFromEvent(e) {
     const shift = !!e.shiftKey;
-    const alt = !!(e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey) || (MAC && e.altKey);
-    const hit = Object.values(BT.DEAD_KEYS).find((d) => d.key.phys === e.code && d.shift === shift && d.alt === alt);
-    return hit ? hit.ch : '?';
+    const alt = !!(e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey) || (usesOption() && e.altKey);
+    if (usesMacAcute() && e.altKey && !e.ctrlKey && !shift && e.code === MAC_ACUTE_CODE) return '´';
+    /* Dieselbe Tottaste kann auf mehreren physischen Tasten liegen (´ auf chfr). */
+    const key = e.code && BT.KEYBOARD.flat().find((k) => k.phys === e.code);
+    const ch = key && key[alt ? (shift ? 'altShift' : 'alt') : (shift ? 'shift' : 'base')];
+    return BT.DEAD_KEYS[ch] ? ch : '?';
   }
 
   BT.keyChar = (e) => {
     if (e.metaKey) return null;
     if (e.ctrlKey || e.altKey) {
-      const altGr = (e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey) || (MAC && e.altKey && !e.ctrlKey);
+      const altGr = (e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey) || (usesOption() && e.altKey && !e.ctrlKey);
       if (!altGr) return null; // Strg-/Alt-Kürzel
     }
     if (!e.key) return null;
@@ -103,14 +110,22 @@
     return t('finger.shiftHint', { ws, key, wf });
   }
   BT.altGrLabel = () => {
+    if (usesMacAcute()) return 'Option';
     const row = BT.KEYBOARD[BT.KEYBOARD.length - 1];
     const k = row.find((x) => x.id === 'AltRight');
     return k ? k.label : 'Alt Gr';
   };
 
+  function typingSteps(ch) {
+    const steps = BT.stepsFor(ch);
+    if (!usesMacAcute() || steps[0]?.ch !== '´' || steps.length !== 2) return steps;
+    const key = BT.KEYBOARD.flat().find((k) => k.phys === MAC_ACUTE_CODE);
+    return [{ key, ch: '´', alt: true, shift: false }, steps[1]];
+  }
+
   /* Welcher Finger? Bei Tottasten beide Schritte: „zuerst …, dann …“ */
   BT.fingerText = (ch) => {
-    const steps = BT.stepsFor(ch);
+    const steps = typingSteps(ch);
     if (!steps.length) return '';
     if (steps.length === 1) return stepText(steps[0]);
     /* einfache Taste: „A mit dem …“; mit Umschalt/AltGr nennt der Text die Taste schon selbst */
@@ -129,7 +144,7 @@
 
   /* Hinweis, welcher Finger die nächste Taste drückt. `waiting`: Die Tottaste ist schon gedrückt. */
   BT.hintHtml = (ch, waiting) => {
-    const steps = BT.stepsFor(ch);
+    const steps = typingSteps(ch);
     if (!steps.length) return '';
     if (steps.length === 1) {
       const st = steps[0];
@@ -224,7 +239,7 @@
         comboEl.textContent = typer.combo;
         comboChip.classList.toggle('hot', typer.combo >= 20);
         const next = typer.done ? null : chars[pos];
-        const steps = next != null ? BT.stepsFor(next) : [];
+        const steps = next != null ? typingSteps(next) : [];
         /* Zeichen mit Tottaste: erst den Akzent zeigen, nach dem Druck den Buchstaben */
         const waiting = steps.length === 2 && BT.deadPending === steps[0].ch;
         const step = steps.length === 2 && !waiting ? steps[0] : steps[steps.length - 1];
