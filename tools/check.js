@@ -186,6 +186,21 @@ BT.useLayout('chde');
 ok(lv('ü') === 'ü' && lv('è') === 'Shift+ü' && lv('é') === 'Shift+ö' && lv('à') === 'Shift+ä', 'Schweiz: ü/è, ö/é, ä/à');
 ok(lv('Ä') === '¨+Shift+a' && lv('Ö') === '¨+Shift+o' && lv('Ü') === '¨+Shift+u', 'Schweiz: große Umlaute über die Tottaste ¨');
 ok(!BT.CHAR_MAP['ß'] && lv('@') === 'AltGr+2' && lv('!') === 'Shift+¨' && lv('?') === "Shift+'", 'Schweiz: kein ß, @ ! ?');
+BT.useLayout('chfr');
+for (const [phys, base, shift, alt] of [
+  ['BracketLeft', 'è', 'ü', '['], ['Semicolon', 'é', 'ö', '´'], ['Quote', 'à', 'ä', '{'],
+]) {
+  const key = BT.KEYBOARD.flat().find((k) => k.phys === phys);
+  ok(BT.CHAR_MAP[base].key === key && lv(base) === base && lv(shift) === 'Shift+' + base
+    && key.alt === alt && !key.altShift, `chfr: ${phys} = ${base} / ${shift} / ${alt}`);
+}
+ok(BT.HOME.RP === 'é' && lv('ç') === 'Shift+4', 'chfr: Grundstellung und Cédille');
+const chfrAlt = BT.KEYBOARD.flat().flatMap((key) => [key.alt, key.altShift]).filter(Boolean);
+ok([...new Set(chfrAlt)].sort().join('') === [...'@#€[]{}\\|¬¢œŒ«»´~'].sort().join('')
+  && lv('Œ') === 'AltGr+Shift+o', 'chfr: reduzierte AltGr-Belegung');
+ok(Object.keys(BT.DEAD_KEYS).sort().join('') === [...'^`~´¨'].sort().join(''), 'chfr: fünf Tottasten');
+ok(lv('ê') === '^+e' && lv('ï') === '¨+i' && lv('ù') === '`+u'
+  && lv('É') === '´+Shift+e' && lv('È') === '`+Shift+e' && lv('À') === '`+Shift+a', 'chfr: Tottasten des Kurses');
 BT.useLayout('uk');
 ok(lv('"') === 'Shift+2' && lv('@') === "Shift+'" && lv('£') === 'Shift+3' && lv('€') === 'AltGr+4' && lv('#') === '#', 'UK: " @ £ € #');
 BT.useLayout('es');
@@ -220,6 +235,23 @@ ok(same(type(ev('Dead', { code: 'Nirgendwo' }), ev('ô')), [null, 'ô']), 'Unbek
 BT.useLayout('chde');
 ok(same(type(ev('Dead', { code: 'BracketRight' }), ev('A', { shiftKey: true })), [null, 'Ä']), 'Schweiz: ¨ + A = Ä');
 ok(same(type(ev('Dead', { code: 'Minus', altGraph: true }), ev('e')), [null, 'é']), 'Schweiz: Tottaste auf der AltGr-Ebene (´)');
+BT.useLayout('chfr');
+ok(same(type(ev('é'), ev('ö', { shiftKey: true }), ev('œ', { ctrlKey: true, altKey: true })), ['é', 'ö', 'œ']), 'chfr: direkt, Umschalt und AltGr');
+for (const code of ['Minus', 'Semicolon']) {
+  ok(same(type(ev('Dead', { code, altGraph: true }), ev('E', { shiftKey: true })), [null, 'É']), `chfr: AltGr+${code}, Umschalt+E = É`);
+}
+ok(same(type(ev('Dead', { code: 'Equal', shiftKey: true }), ev('u')), [null, 'ù'])
+  && same(type(ev('Dead', { code: 'BracketRight' }), ev('ï')), [null, 'ï'])
+  && same(type(ev('Dead', { code: 'Equal', altGraph: true }), ev('n')), [null, 'ñ']), 'chfr: Tottasten mit Umschalt, Browser-Komposition und AltGr');
+const originalNavigator = ctx.navigator;
+ctx.navigator = { ...originalNavigator, platform: 'MacIntel' };
+for (const key of ['E', 'É']) {
+  ok(same(type(ev('Dead', { code: 'Equal', altKey: true }), ev(key, { shiftKey: true })), [null, 'É']),
+    'chfr macOS: Wahltaste + ^, Umschalt + E = É');
+}
+ok(BT.hintHtml('É', false).includes('Option') && BT.hintHtml('É', false).includes('>^<'),
+  'chfr macOS: Hinweis zeigt Wahltaste + ^');
+ctx.navigator = originalNavigator;
 BT.useLayout('es');
 ok(same(type(ev('Dead', { code: 'Quote' }), ev('o')), [null, 'ó']) && same(type(ev('Dead', { code: 'Quote', shiftKey: true }), ev('u')), [null, 'ü']), 'Spanien: ´ + o = ó, ¨ + u = ü');
 BT.useLayout('latam');
@@ -236,7 +268,8 @@ ok(guess(['de-DE']) === 'de/qwertz' && guess(['de-AT', 'de']) === 'de/qwertz' &&
 ok(guess(['de-CH', 'de']) === 'de/chde' && guess(['de-LI']) === 'de/chde', 'Deutsch (Schweiz) -> Schweizer Tastatur');
 ok(guess(['en-US']) === 'en/us' && guess(['en-AU']) === 'en/us' && guess(['en']) === 'en/us', 'Englisch -> US-Tastatur');
 ok(guess(['en-GB', 'en']) === 'en/uk' && guess(['en-IE']) === 'en/uk', 'Englisch (UK) -> UK-Tastatur');
-ok(guess(['fr-CH', 'de-CH']) === 'de/chde' && guess(['ja-JP', 'en-GB']) === 'en/uk', 'Unbekannte erste Sprache: die nächste bekannte zählt');
+ok(guess(['fr-CH', 'de-CH']) === 'fr/chfr' && guess(['de-CH', 'fr-CH']) === 'de/chde', 'Französisch (Schweiz) -> chfr, Deutsch (Schweiz) bleibt chde');
+ok(guess(['ja-JP', 'en-GB']) === 'en/uk', 'Unbekannte erste Sprache: die nächste bekannte zählt');
 ok(guess(['es-ES']) === 'es/es' && guess(['pl-PL']) === 'pl/pl' && guess(['pl']) === 'pl/pl', 'Spanisch und Polnisch');
 ok(guess(['xx']) === 'de/qwertz' && guess([]) === 'de/qwertz', 'Nichts Bekanntes: Standard');
 ctx.navigator = { language: 'de-DE' };
@@ -289,6 +322,17 @@ for (const { l, c } of allCourses) {
 }
 
 section('Abgeleitete Kurse und regionale Schreibweise');
+BT.setLang('fr');
+ok(BT.COURSE_ID === 'frch' && BT.LAYOUT_ID === 'chfr' && BT.LESSONS.length === 25, 'chfr: Schweizer französischer Kurs mit 25 Lektionen');
+const frAt = (id) => BT.LESSONS.findIndex((l) => l.id === id);
+for (const [id, sample] of [['a-e', 'é'], ['accents', 'è à'], ['numbers', '4 ç'],
+  ['circonflexe', 'forêt'], ['trema', 'Noël maïs'], ['ugrave', 'où'], ['acc-maj', 'É È À'], ['altgr', '@ 2 €']]) {
+  const i = frAt(id);
+  ok(i >= 0 && !BT.Gen.canType(sample, BT.Gen.allowed(i - 1)) && BT.Gen.canType(sample, BT.Gen.allowed(i)),
+    `chfr: '${sample}' wird erst mit '${id}' tippbar`);
+}
+ok(BT.NUMBER_SENTENCES.every((s) => BT.Gen.canType(s, BT.Gen.allowed(frAt('numbers'))))
+  && BT.NUMBER_SENTENCES.some((s) => s.includes('ç')), 'chfr: Zahlensätze sind mit den erlernten Tasten tippbar und üben ç');
 BT.setLang('de', 'chde');
 const texts = (o) => { const out = []; (function walk(x) { if (typeof x === 'string') out.push(x); else if (typeof x === 'function') { try { walk(x({ n: 2, name: 'x' })); } catch (e) { /* braucht andere Parameter */ } } else if (x && typeof x === 'object') Object.values(x).forEach(walk); })(o); return out; };
 const chTexts = [...texts(BT.locale.ui), ...texts(BT.locale.guide), ...texts(BT.locale.achievements), ...texts(BT.TIPS), ...texts(BT.PRAISE), ...texts(BT.LEVEL_TITLES),

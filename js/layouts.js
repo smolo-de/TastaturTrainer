@@ -59,6 +59,51 @@
         bottom('Ctrl', 'Alt Gr'),
       ],
     },
+    /* Schweiz, französische Belegung (ISO): wie chde, aber è é à direkt;
+     * AltGr auf die gebräuchlichen Zeichen beschränkt. */
+    chfr: {
+      home: { LP: 'a', LR: 's', LM: 'd', LI: 'f', RI: 'j', RM: 'k', RR: 'l', RP: 'é' },
+      dead: '^`~´¨',
+      rows: [
+        [
+          k('§', '°', 'LP'), k('1', '+', 'LP'),
+          k('2', '"', 'LR', { alt: '@' }), k('3', '*', 'LM', { alt: '#' }),
+          k('4', 'ç', 'LI'), k('5', '%', 'LI'),
+          k('6', '&', 'RI', { alt: '¬' }), k('7', '/', 'RI', { alt: '|' }),
+          k('8', '(', 'RM', { alt: '¢' }), k('9', ')', 'RR'),
+          k('0', '=', 'RP'), k("'", '?', 'RP', { alt: '´' }),
+          k('^', '`', 'RP', { alt: '~' }), s('Backspace', '⌫', 2, 'RP'),
+        ],
+        [
+          s('Tab', 'Tab', 1.5, 'LP'), k('q', 'Q', 'LP'),
+          k('w', 'W', 'LR'), k('e', 'E', 'LM', { alt: '€' }),
+          k('r', 'R', 'LI'), k('t', 'T', 'LI'),
+          k('z', 'Z', 'RI'), k('u', 'U', 'RI'),
+          k('i', 'I', 'RM'), k('o', 'O', 'RR', { alt: 'œ', altShift: 'Œ' }),
+          k('p', 'P', 'RP'), k('è', 'ü', 'RP', { alt: '[' }),
+          k('¨', '!', 'RP', { alt: ']' }), enter1(),
+        ],
+        [
+          s('CapsLock', '⇪', 1.75, 'LP'), k('a', 'A', 'LP'),
+          k('s', 'S', 'LR'), k('d', 'D', 'LM'),
+          k('f', 'F', 'LI'), k('g', 'G', 'LI'),
+          k('h', 'H', 'RI'), k('j', 'J', 'RI'),
+          k('k', 'K', 'RM'), k('l', 'L', 'RR'),
+          k('é', 'ö', 'RP', { alt: '´' }), k('à', 'ä', 'RP', { alt: '{' }),
+          k('$', '£', 'RP', { alt: '}' }), enter2(),
+        ],
+        [
+          s('ShiftLeft', '⇧', 1.25, 'LP'), k('<', '>', 'LP', { alt: '\\' }),
+          k('y', 'Y', 'LP', { alt: '«' }), k('x', 'X', 'LR', { alt: '»' }),
+          k('c', 'C', 'LM'), k('v', 'V', 'LI'),
+          k('b', 'B', 'LI'), k('n', 'N', 'RI'),
+          k('m', 'M', 'RI'), k(',', ';', 'RM'),
+          k('.', ':', 'RR'), k('-', '_', 'RP'),
+          s('ShiftRight', '⇧', 2.75, 'RP'),
+        ],
+        bottom('Ctrl', 'Alt Gr'),
+      ],
+    },
     /* USA (ANSI) */
     us: {
       ansi: true,

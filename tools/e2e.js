@@ -141,11 +141,11 @@ const check = (cond, msg) => { if (!cond) problems.push('ASSERT ' + msg); };
   await send('Page.navigate', { url: APP_URL });
   await sleep(1200);
 
-  for (const lang of ['de', 'en', 'es', 'pl']) {
+  for (const lang of ['de', 'en', 'es', 'pl', 'fr']) {
     await reset();
     await ev(`document.querySelector('#modal-root [data-close]') ; BT.App.closeModal(); document.querySelector('[data-lang="${lang}"]').click()`);
     await sleep(300);
-    check(await ev('document.documentElement.lang') === lang, `${lang}: html lang`);
+    check(await ev('document.documentElement.lang') === (lang === 'fr' ? 'fr-CH' : lang), `${lang}: html lang`);
     await shot(`${lang}-profiles`);
     await ev("BT.App.newProfileModal(); document.querySelector('#np-name').value='Test'; document.querySelector('#np-ok').click()");
     await sleep(700);
@@ -210,6 +210,20 @@ const check = (cond, msg) => { if (!cond) problems.push('ASSERT ' + msg); };
     await go('trainRun', 'words');
     await shot(`${lang}-training-run`);
   }
+
+  /* Französisch (Schweiz): AltGr und Tottaste im Lektionsablauf. */
+  check(await ev('BT.COURSE_ID === "frch" && BT.Store.profile.settings.layout === "chfr" && BT.LESSONS.length === 25'),
+    'fr: Schweizer Kurs und Tastatur im Profil');
+  await go('lessonIntro', await ev("BT.LESSONS.findIndex((L) => L.id === 'altgr')"));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'œ', code: 'KeyO', modifiers: 3, text: 'œ' });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'œ', code: 'KeyO', modifiers: 3 });
+  check(await ev("document.querySelector('.try-line .kcap')?.textContent === 'œ'"), 'fr: AltGr+O wird als œ erkannt');
+  await go('lessonIntro', await ev("BT.LESSONS.findIndex((L) => L.id === 'acc-maj')"));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Dead', code: 'Semicolon', modifiers: 3 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Dead', code: 'Semicolon', modifiers: 3 });
+  check(await ev("BT.deadPending === '´' && !document.querySelector('.try-line .kcap')"), 'fr: AltGr+é wartet auf einen Buchstaben');
+  await key('E');
+  check(await ev("document.querySelector('.try-line .kcap')?.textContent === 'É'"), 'fr: Alternativtaste für Akut ergibt É');
 
   /* Zweite Tastatur einer Sprache: Schweizer Tastatur – eigener Kurs, große Umlaute über die Tottaste ¨.
    * Getippt wird wie auf einer echten Tastatur: erst „Dead“ mit der physischen Taste, dann nur der Buchstabe. */
