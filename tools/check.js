@@ -187,16 +187,18 @@ ok(lv('ü') === 'ü' && lv('è') === 'Shift+ü' && lv('é') === 'Shift+ö' && lv
 ok(lv('Ä') === '¨+Shift+a' && lv('Ö') === '¨+Shift+o' && lv('Ü') === '¨+Shift+u', 'Schweiz: große Umlaute über die Tottaste ¨');
 ok(!BT.CHAR_MAP['ß'] && lv('@') === 'AltGr+2' && lv('!') === 'Shift+¨' && lv('?') === "Shift+'", 'Schweiz: kein ß, @ ! ?');
 BT.useLayout('chfr');
-for (const [phys, base, shift, alt, altShift] of [
-  ['BracketLeft', 'è', 'ü', '[', '˚'], ['Semicolon', 'é', 'ö', '´', '˝'], ['Quote', 'à', 'ä', '{', 'ˇ'],
+for (const [phys, base, shift, alt] of [
+  ['BracketLeft', 'è', 'ü', '['], ['Semicolon', 'é', 'ö', '´'], ['Quote', 'à', 'ä', '{'],
 ]) {
   const key = BT.KEYBOARD.flat().find((k) => k.phys === phys);
   ok(BT.CHAR_MAP[base].key === key && lv(base) === base && lv(shift) === 'Shift+' + base
-    && key.alt === alt && key.altShift === altShift, `chfr: ${phys} = ${base} / ${shift} / ${alt} / ${altShift} (XKB)`);
+    && key.alt === alt && !key.altShift, `chfr: ${phys} = ${base} / ${shift} / ${alt}`);
 }
 ok(BT.HOME.RP === 'é' && lv('ç') === 'Shift+4', 'chfr: Grundstellung und Cédille');
-ok(lv('œ') === 'AltGr+o' && lv('Œ') === 'AltGr+Shift+o' && lv('«') === 'AltGr+y' && lv('»') === 'AltGr+x'
-  && lv('@') === 'AltGr+2' && lv('€') === 'AltGr+e', 'chfr: AltGr-Zeichen des Kurses');
+const chfrAlt = BT.KEYBOARD.flat().flatMap((key) => [key.alt, key.altShift]).filter(Boolean);
+ok([...new Set(chfrAlt)].sort().join('') === [...'@#€[]{}\\|¬¢œŒ«»´~'].sort().join('')
+  && lv('Œ') === 'AltGr+Shift+o', 'chfr: reduzierte AltGr-Belegung');
+ok(Object.keys(BT.DEAD_KEYS).sort().join('') === [...'^`~´¨'].sort().join(''), 'chfr: fünf Tottasten');
 ok(lv('ê') === '^+e' && lv('ï') === '¨+i' && lv('ù') === '`+u'
   && lv('É') === '´+Shift+e' && lv('È') === '`+Shift+e' && lv('À') === '`+Shift+a', 'chfr: Tottasten des Kurses');
 BT.useLayout('uk');
@@ -240,7 +242,7 @@ for (const code of ['Minus', 'Semicolon']) {
 }
 ok(same(type(ev('Dead', { code: 'Equal', shiftKey: true }), ev('u')), [null, 'ù'])
   && same(type(ev('Dead', { code: 'BracketRight' }), ev('ï')), [null, 'ï'])
-  && same(type(ev('Dead', { code: 'Semicolon', altGraph: true, shiftKey: true }), ev('o')), [null, 'ő']), 'chfr: Tottasten mit Umschalt, Browser-Komposition und AltGr+Umschalt');
+  && same(type(ev('Dead', { code: 'Equal', altGraph: true }), ev('n')), [null, 'ñ']), 'chfr: Tottasten mit Umschalt, Browser-Komposition und AltGr');
 const originalNavigator = ctx.navigator;
 ctx.navigator = { ...originalNavigator, platform: 'MacIntel' };
 for (const key of ['E', 'É']) {

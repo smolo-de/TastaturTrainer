@@ -4,7 +4,7 @@
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   BT.I18N.fr = {
-    meta: { code: 'fr', name: 'Français (Suisse)', flag: 'CH', locale: 'fr-CH', keepCase: true },
+    meta: { code: 'fr', name: 'Français', flag: 'FR', locale: 'fr-CH', keepCase: true },
 
     ui: {
       app: { title: 'TastaturTrainer – L’aventure des dix doigts', mascot: 'Professeur Hibou' },
